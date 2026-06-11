@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Casino Mini App</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310182b'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='32'%3E%F0%9F%8E%B0%3C/text%3E%3C/svg%3E">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0a0e1a;--panel:#111827;--panel2:#1a2332;--line:#1e2d4a;--text:#e2eaff;--muted:#7b8aaa;--violet:#8b4dff;--blue:#4d78ff;--green:#31e981;--red:#ff4f6d;--gold:#ffd15c;--cyan:#54e1ff;--orange:#ff9c3d;--pink:#ff4f9d;--radius:10px;--shadow:0 8px 32px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
+button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
+.hide{display:none!important}
+
+/* header */
+.hdr{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--violet),var(--blue));display:grid;place-items:center;font-size:20px;font-weight:900;box-shadow:0 0 24px #8b4dff44}
+.hdr-title{font-weight:950;font-size:18px;letter-spacing:-.3px}
+.hdr-title small{display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-top:-1px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.bal-box{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
+.bal-icon{color:var(--gold)}.bal-val{font-weight:900;font-size:16px;color:var(--gold);white-space:nowrap}
+.btn{height:36px;padding:0 14px;border-radius:var(--radius);font-weight:900;font-size:13px;transition:all .15s}
+.btn-primary{background:linear-gradient(135deg,var(--green),#0fbf63);color:#03180d;box-shadow:0 8px 22px #31e98133}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line);color:#cad6f2}
+.btn-violet{background:linear-gradient(135deg,var(--violet),#6b2fd6);color:#fff;box-shadow:0 8px 22px #8b4dff33}
+.btn-red{background:linear-gradient(135deg,var(--red),#d63a54);color:#fff;box-shadow:0 8px 22px #ff4f6d33}
+.btn-sm{height:30px;padding:0 10px;font-size:12px}
+.btn:active{transform:scale(.96)}
+.btn.off{background:var(--panel2);color:#6f7d9e;box-shadow:none;pointer-events:none}
+
+/* tabs */
+.tabs{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:var(--bg)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);font-weight:850;font-size:13px;transition:all .15s;color:#aebce0}
+.tab:hover{border-color:#4d78ff66}
+.tab.on{background:linear-gradient(135deg,#253463,#51279a);border-color:#7957ff;color:#fff;box-shadow:0 0 20px #744dff33}
+
+/* lobby */
+.lobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:12px 16px}
+.game-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.game-card:hover{border-color:#7957ff66;transform:translateY(-2px);box-shadow:var(--shadow)}
+.game-card:active{transform:scale(.97)}
+.game-icon{font-size:42px;margin-bottom:10px}
+.game-name{font-weight:950;font-size:18px;margin-bottom:4px}
+.game-desc{font-size:12px;color:var(--muted);line-height:1.3}
+.game-badge{position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;text-transform:uppercase}
+.badge-hot{background:#6129b2;color:#fff}
+.badge-new{background:#1f6848;color:#c7ffe0}
+
+/* game area */
+.game-area{display:none;padding:0;height:calc(100vh - 110px);overflow-y:auto}
+.game-area.on{display:flex;flex-direction:column}
+.game-area .back{margin:12px 16px 0;align-self:flex-start}
+
+/* crash */
+.crash-field{position:relative;flex:1;min-height:320px;overflow:hidden;background:linear-gradient(180deg,#130d2c,#080d1d 70%,var(--bg))}
+.crash-field canvas{position:absolute;inset:0;width:100%;height:100%}
+.crash-mult{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;z-index:3;pointer-events:none}
+.crash-mult strong{font-size:clamp(40px,8vw,80px);font-weight:900;color:#9c58ff;text-shadow:0 0 40px #8b4dff;font-variant-numeric:tabular-nums}
+.crash-mult span{display:block;color:#8994b6;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:900}
+.crash-plane{position:absolute;left:55%;top:46%;font-size:38px;z-index:4;filter:drop-shadow(0 0 18px #ff8a00);transition:transform .06s linear;pointer-events:none}
+.crash-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:rgba(7,11,22,.62);backdrop-filter:blur(2px)}
+.crash-overlay.ok{display:none}
+.crash-box{text-align:center}
+.crash-box b{display:block;font-size:52px;line-height:1;text-shadow:0 0 24px #ffd15c70;color:var(--gold)}
+.crash-box span{color:#9eaccd;font-weight:900;text-transform:uppercase;letter-spacing:2px;font-size:12px}
+.crash-box.lose b{color:var(--red);text-shadow:0 0 28px #ff4f6d}
+.crash-bets{position:absolute;top:8px;right:8px;z-index:4;display:grid;gap:4px;background:rgba(0,0,0,.5);padding:8px;border-radius:8px;font-size:11px;min-width:120px;backdrop-filter:blur(4px)}
+.crash-bet-row{display:flex;justify-content:space-between;gap:8px;color:#bcc8e8}
+
+/* bet bar */
+.bet-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.bet-group{display:grid;gap:6px}
+.bet-row{display:flex;gap:6px}
+.bet-input{height:40px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:#fff;font-weight:900;text-align:center;padding:0 8px;outline:0}
+.bet-input:focus{border-color:var(--violet)}
+.bet-step{width:36px;height:40px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;font-weight:900;color:var(--muted)}
+.bet-quick{display:flex;gap:4px}
+.bet-quick button{flex:1;height:26px;border-radius:6px;background:rgba(139,77,255,.12);border:1px solid #3a2a6a;font-weight:850;font-size:11px;color:#b9c7ef}
+.bet-action{height:44px;border-radius:var(--radius);font-weight:950;font-size:15px}
+
+/* roulette */
+.roulette-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:320px;margin:16px auto}
+.rcell{height:38px;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;transition:all .15s}
+.rcell:hover{border-color:#7957ff}
+.rcell.red{background:#5f1f38}.rcell.black{background:#111827}.rcell.zero{background:#1f684a}
+.rcell.hit{box-shadow:0 0 0 2px var(--gold),0 0 20px #ffd15c55}
+
+/* dice */
+.dice-box{width:min(200px,60vw);height:min(200px,60vw);margin:24px auto;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-size:80px;box-shadow:inset 0 0 40px #0005,var(--shadow)}
+.dice-picks,.game-picks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px 16px}
+.pick{height:40px;padding:0 16px;border-radius:var(--radius);background:var(--panel2);border:1px solid var(--line);font-weight:900;font-size:13px;transition:all .15s}
+.pick:hover{border-color:#7957ff}.pick:active{transform:scale(.95)}
+.pick.red{background:#6b203d}.pick.black{background:#0f1628;border-color:#2a3960}.pick.green{background:#1e6848}
+
+/* slots */
+.slots-box{display:flex;gap:8px;justify-content:center;padding:24px 16px;perspective:800px}
+.slot-reel{width:64px;height:80px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:38px;box-shadow:inset 0 0 20px #0005;transition:transform .3s}
+.slot-reel.spin{animation:slotSpin .2s ease-in-out}
+@keyframes slotSpin{0%{transform:translateY(-20px);opacity:.5}100%{transform:translateY(0);opacity:1}}
+
+/* mines */
+.mines-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:340px;margin:16px auto;padding:0 16px}
+.mcell{aspect-ratio:1;border-radius:8px;background:var(--panel2);border:2px solid var(--line);display:grid;place-items:center;font-size:24px;cursor:pointer;transition:all .15s}
+.mcell:hover{border-color:#7957ff}
+.mcell.safe{background:#1f6848;border-color:#31e981;cursor:default}
+.mcell.mine{background:#6b203d;border-color:var(--red);cursor:default}
+.mcell.mine::after{content:"💣"}
+.mcell.revealed{cursor:default}
+
+/* blackjack */
+.bj-table{max-width:500px;margin:16px auto;padding:0 16px}
+.bj-hand{margin-bottom:16px}
+.bj-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:900;margin-bottom:6px}
+.bj-cards{display:flex;gap:6px;flex-wrap:wrap}
+.bj-card{padding:10px 14px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-weight:900;font-size:16px;min-width:40px;text-align:center}
+.bj-card.red{color:var(--red)}.bj-card.black{color:var(--text)}
+.bj-value{font-size:12px;color:var(--muted);margin-top:4px;font-weight:800}
+.bj-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
+
+/* game result */
+.game-result{text-align:center;padding:8px 16px;font-weight:900;font-size:16px;min-height:32px;color:var(--gold)}
+
+/* leaderboard */
+.leader{max-width:500px;margin:12px auto;padding:0 16px}
+.lead-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.lead-rank{font-weight:900;color:var(--muted);width:24px;text-align:center}
+.lead-name{font-weight:800;flex:1}
+.lead-bal{font-weight:900;color:var(--gold)}
+
+/* history pills */
+.history-pills{display:flex;gap:5px;padding:8px 16px;overflow-x:auto;scrollbar-width:none}
+.history-pills::-webkit-scrollbar{display:none}
+.h-pill{flex:0 0 auto;padding:4px 10px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:900}
+.h-pill.hot{background:#6129b2;border-color:#8b4dff;color:#fff}
+.h-pill.gold{background:#5a4617;border-color:#ffd15c;color:var(--gold)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(2,5,12,.75);padding:16px;backdrop-filter:blur(4px)}
+.modal.on{display:flex}
+.modal-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.modal-head{display:flex;align-items:center;justify-content:space-between}
+.modal-head h2{font-size:18px;font-weight:950}
+.modal-close{width:34px;height:34px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-size:20px;color:var(--muted)}
+.modal-field{display:grid;gap:6px}
+.modal-field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:900}
+.modal-field input{height:42px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:#fff;padding:0 12px;outline:0;font-weight:800}
+.modal-field input:focus{border-color:var(--violet)}
+.modal-warn{font-size:12px;line-height:1.4;color:#aebce0;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:8px;padding:10px}
+
+/* toast */
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;font-weight:850;font-size:14px;color:#fff;opacity:0;transition:opacity .2s;max-width:calc(100vw - 32px);box-shadow:var(--shadow)}
+
+@media(max-width:640px){
+  .lobby{grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 10px}
+  .game-card{padding:14px}.game-icon{font-size:32px}.game-name{font-size:15px}
+  .bet-bar{grid-template-columns:1fr;gap:6px}
+  .crash-field{min-height:280px}
+  .slots-box{gap:4px}.slot-reel{width:48px;height:64px;font-size:28px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <div class="logo">🎰</div>
+    <div class="hdr-title">Casino<small>Mini App</small></div>
+    <div class="hdr-right">
+      <div class="bal-box"><span class="bal-icon">🪙</span><span class="bal-val" id="balance">0</span></div>
+      <button class="btn btn-primary btn-sm" id="btnTopUp">+</button>
+      <button class="btn btn-ghost btn-sm" id="btnProfile">👤</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-view="lobby">🏠 Все игры</button>
+    <button class="tab" data-view="leaderboard">🏆 Топ</button>
+    <button class="tab" data-view="history">📜 История</button>
+  </nav>
+
+  <!-- LOBBY -->
+  <div class="lobby" id="viewLobby">
+    <div class="game-card" data-game="crash" style="border-top:3px solid var(--violet)">
+      <div class="game-icon">🚀</div>
+      <div class="game-name">Самолет</div>
+      <div class="game-desc">Множитель растёт — успей вывести</div>
+      <span class="game-badge badge-hot">HOT</span>
+    </div>
+    <div class="game-card" data-game="roulette" style="border-top:3px solid var(--red)">
+      <div class="game-icon">🎡</div>
+      <div class="game-name">Рулетка</div>
+      <div class="game-desc">Красное, чёрное, зеро</div>
+    </div>
+    <div class="game-card" data-game="dice" style="border-top:3px solid var(--cyan)">
+      <div class="game-icon">🎲</div>
+      <div class="game-name">Кубик</div>
+      <div class="game-desc">Угадай число или диапазон</div>
+    </div>
+    <div class="game-card" data-game="coin" style="border-top:3px solid var(--gold)">
+      <div class="game-icon">🪙</div>
+      <div class="game-name">Монета</div>
+      <div class="game-desc">Орёл или решка — x2</div>
+    </div>
+    <div class="game-card" data-game="mines" style="border-top:3px solid var(--green)">
+      <div class="game-icon">💣</div>
+      <div class="game-name">Майнс</div>
+      <div class="game-desc">Открывай алмазы, избегай мин</div>
+      <span class="game-badge badge-new">NEW</span>
+    </div>
+    <div class="game-card" data-game="slots" style="border-top:3px solid var(--orange)">
+      <div class="game-icon">🎰</div>
+      <div class="game-name">Слоты</div>
+      <div class="game-desc">5 барабанов, множители до x500</div>
+      <span class="game-badge badge-new">NEW</span>
+    </div>
+    <div class="game-card" data-game="blackjack" style="border-top:3px solid var(--pink)">
+      <div class="game-icon">🃏</div>
+      <div class="game-name">Блэкджек</div>
+      <div class="game-desc">Обыграй дилера</div>
+      <span class="game-badge badge-new">NEW</span>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="hide" id="viewLeaderboard">
+    <div class="leader" id="leaderboardList"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="hide" id="viewHistory">
+    <div class="history-pills" id="historyPills"></div>
+    <div class="leader" id="historyList"></div>
+  </div>
+
+  <!-- CRASH GAME -->
+  <div class="game-area" id="gameCrash">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="crash-field" id="crashField">
+      <canvas id="crashCanvas"></canvas>
+      <div class="crash-mult"><strong id="crashMult">1.00x</strong><span id="crashLabel">Ожидание</span></div>
+      <div class="crash-plane" id="crashPlane">🚀</div>
+      <div class="crash-overlay" id="crashOverlay"><div class="crash-box" id="crashBox"><span>Следующий раунд</span><b id="crashCount">5</b></div></div>
+      <div class="hide crash-bets" id="crashBets"></div>
+    </div>
+    <div class="history-pills" id="crashHistory"></div>
+    <div class="bet-bar">
+      <div class="bet-group">
+        <div class="bet-row"><button class="bet-step" data-step="-10">−</button><input class="bet-input" id="stakeInput" type="number" value="100" min="10"><button class="bet-step" data-step="10">+</button></div>
+        <div class="bet-quick"><button data-set="50">50</button><button data-set="100">100</button><button data-set="500">500</button><button data-set="1000">1K</button><button data-set="5000">5K</button></div>
+      </div>
+      <div class="bet-group">
+        <div class="bet-row"><input class="bet-input" id="autoCashInput" type="number" value="2.00" step="0.1" min="1.1" style="flex:1"><button class="bet-action btn-violet" id="crashBetBtn">СТАВКА</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROULETTE -->
+  <div class="game-area" id="gameRoulette">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="roulette-grid" id="rouletteGrid"></div>
+    <div class="game-picks">
+      <button class="pick red" data-choice="red">🔴 Красное x2</button>
+      <button class="pick black" data-choice="black">⚫ Чёрное x2</button>
+      <button class="pick green" data-choice="zero">🟢 Зеро x14</button>
+    </div>
+    <div class="game-result" id="rouletteResult">Выбери цвет</div>
+  </div>
+
+  <!-- DICE -->
+  <div class="game-area" id="gameDice">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="dice-box" id="diceDisplay">🎲</div>
+    <div class="dice-picks">
+      <button class="pick" data-choice="больше 3">📈 Больше 3 x2</button>
+      <button class="pick" data-choice="меньше 4">📉 Меньше 4 x2</button>
+      <button class="pick" data-choice="6">🎯 Шестёрка x6</button>
+    </div>
+    <div class="game-result" id="diceResult">Брось кубик</div>
+  </div>
+
+  <!-- COIN -->
+  <div class="game-area" id="gameCoin">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="dice-box" id="coinDisplay">🪙</div>
+    <div class="dice-picks">
+      <button class="pick" data-choice="орел">👑 Орёл x2</button>
+      <button class="pick" data-choice="решка">🪙 Решка x2</button>
+    </div>
+    <div class="game-result" id="coinResult">Выбери сторону</div>
+  </div>
+
+  <!-- MINES -->
+  <div class="game-area" id="gameMines">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div style="display:flex;gap:8px;justify-content:center;padding:10px 16px">
+      <button class="btn btn-ghost btn-sm mines-conf" data-mines="3">💣 3</button>
+      <button class="btn btn-ghost btn-sm mines-conf" data-mines="5">💣 5</button>
+      <button class="btn btn-ghost btn-sm mines-conf" data-mines="7">💣 7</button>
+      <button class="btn btn-ghost btn-sm mines-conf" data-mines="10">💣 10</button>
+    </div>
+    <div class="mines-grid" id="minesGrid"></div>
+    <div style="display:flex;gap:8px;justify-content:center;padding:8px 16px">
+      <button class="btn btn-violet" id="minesStart">▶ Начать игру</button>
+      <button class="btn btn-red hide" id="minesCashout">💰 Забрать</button>
+    </div>
+    <div class="game-result" id="minesResult"></div>
+  </div>
+
+  <!-- SLOTS -->
+  <div class="game-area" id="gameSlots">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="slots-box" id="slotsBox">
+      <div class="slot-reel" id="sl0"></div>
+      <div class="slot-reel" id="sl1"></div>
+      <div class="slot-reel" id="sl2"></div>
+      <div class="slot-reel" id="sl3"></div>
+      <div class="slot-reel" id="sl4"></div>
+    </div>
+    <div class="game-picks">
+      <button class="btn btn-violet" id="slotsSpin">🎰 Крутить</button>
+    </div>
+    <div class="game-result" id="slotsResult"></div>
+    <div id="slotsLines" style="text-align:center;font-size:13px;color:var(--muted);padding:0 16px"></div>
+  </div>
+
+  <!-- BLACKJACK -->
+  <div class="game-area" id="gameBlackjack">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="bj-table">
+      <div class="bj-hand"><div class="bj-label">🎴 Дилер</div><div class="bj-cards" id="bjDealer"></div><div class="bj-value" id="bjDealerVal"></div></div>
+      <div class="bj-hand"><div class="bj-label">🧑 Вы</div><div class="bj-cards" id="bjPlayer"></div><div class="bj-value" id="bjPlayerVal"></div></div>
+      <div class="bj-actions" id="bjActions">
+        <button class="btn btn-violet" id="bjStart">▶ Начать</button>
+      </div>
+      <div class="game-result" id="bjResult"></div>
+    </div>
+  </div>
+
+  <!-- TOP UP MODAL -->
+  <div class="modal" id="modalTopup">
+    <div class="modal-card">
+      <div class="modal-head"><h2>💰 Пополнение</h2><button class="modal-close" id="modalTopupClose">×</button></div>
+      <div class="modal-warn">Демо-режим: монеты начисляются бесплатно. Реальные платежи не принимаются.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px">
+        <button class="btn btn-ghost chip-amount" data-amount="500">+500</button>
+        <button class="btn btn-ghost chip-amount" data-amount="1000">+1 000</button>
+        <button class="btn btn-ghost chip-amount" data-amount="5000">+5 000</button>
+        <button class="btn btn-ghost chip-amount" data-amount="10000">+10K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="50000">+50K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="100000">+100K</button>
+      </div>
+      <button class="btn btn-primary" id="topupSubmit">Пополнить</button>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div class="modal" id="modalProfile">
+    <div class="modal-card">
+      <div class="modal-head"><h2>👤 Профиль</h2><button class="modal-close" id="modalProfileClose">×</button></div>
+      <div id="profileContent"></div>
+      <div class="modal-warn">Проверяемый seed используется в рулетке, кубике, монете, Mines и слотах. Активный server seed не раскрывается до его смены.</div>
+      <button class="btn btn-ghost" id="seedRotate">🔄 Сменить сид</button>
+      <button class="btn btn-ghost" id="seedShow">🔍 Предыдущий сид</button>
+      <div id="seedDisplay" class="hide" style="font-size:11px;color:var(--muted);word-break:break-all;background:rgba(0,0,0,.3);padding:8px;border-radius:8px"></div>
+    </div>
+  </div>
+
+  <!-- GUEST LOGIN -->
+  <div class="modal on" id="modalAuth">
+    <div class="modal-card">
+      <div class="modal-head"><h2>🎰 Casino</h2></div>
+      <p style="color:var(--muted);font-size:14px;line-height:1.4">Добро пожаловать! Войди чтобы играть на демо-монеты.</p>
+      <button class="btn btn-violet" id="guestLogin">🎮 Играть как гость</button>
+      <p style="font-size:11px;color:var(--muted);text-align:center">Демо-режим. Реальные деньги не используются.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('ru-RU')+' 🪙';
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+let token=localStorage.getItem('casino_token')||'',userId='',balance=0,activeGame='';
+let ws=null,crashState='wait',crashMult=1,stakeLocked=0,cashoutDone=false,settled=false;
+let crashAt=2,countdown=5,roundStart=0,roundId=0;
+let raf=null,crashTimer=null,crashHistoryStore=[1.21,1.03,1.46,3.17,1.26,1.74,1.09,2.99,3.93,1.00];
+let minesGame={active:false,mines:3};
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity=0,2600)}
+function showView(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.view===name));['viewLobby','viewLeaderboard','viewHistory'].forEach(v=>{const e=$(v);if(e)e.classList.toggle('hide',v!=='view'+name.charAt(0).toUpperCase()+name.slice(1))});document.querySelectorAll('.game-area').forEach(g=>g.classList.remove('on'))}
+function showGame(name){showView('_');document.querySelectorAll('.game-area').forEach(g=>g.classList.toggle('on',g.id==='game'+name.charAt(0).toUpperCase()+name.slice(1)));activeGame=name}
+
+// --- API ---
+async function api(path,body){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body||{})});
+  if(!r.ok){let m='API Error';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+  return r.json()
+}
+async function apiGet(path){
+  const r=await fetch(path,{headers:{'Authorization':'Bearer '+token}});
+  if(!r.ok){let m='API Error';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+  return r.json()
+}
+function updateUI(data){
+  if(data.balance!==undefined)balance=data.balance;
+  $('balance').textContent=money(balance);
+}
+
+// --- AUTH ---
+async function doAuth(){
+  try{
+    const tg=window.Telegram?.WebApp;
+    let initData='';
+    if(tg){try{tg.ready();tg.expand();initData=tg.initData||''}catch(e){}}
+    let data;
+    if(initData){data=await api('/api/auth/telegram',{initData})}
+    else{data=await api('/api/auth/guest',{})}
+    token=data.token;userId=data.user.user_id;
+    localStorage.setItem('casino_token',token);
+    updateUI(data.user);
+    $('modalAuth').classList.remove('on');
+    loadState();
+    connectWS();
+  }catch(e){toast('Auth error: '+e.message)}
+}
+$('guestLogin').onclick=()=>doAuth();
+
+// --- STATE ---
+async function loadState(){
+  try{
+    const data=await apiGet('/api/user');
+    updateUI(data.user);
+    if(data.seed)renderSeed(data.seed);
+  }catch(e){toast('Ошибка загрузки')}
+}
+async function loadLeaderboard(){
+  try{
+    const data=await apiGet('/api/leaderboard');
+    $('leaderboardList').innerHTML=data.leaderboard.map((u,i)=>
+      `<div class="lead-row"><span class="lead-rank">#${i+1}</span><span class="lead-name">${escapeHtml(u.username||u.user_id.slice(0,12))}</span><span class="lead-bal">${money(u.balance)}</span></div>`
+    ).join('')||'<div style="text-align:center;color:var(--muted);padding:20px">Нет данных</div>'
+  }catch(e){}
+}
+async function loadHistory(){
+  try{
+    const data=await apiGet('/api/history/all');
+    const events=data.history||[];
+    $('historyList').innerHTML=events.slice(0,30).map(e=>
+      `<div class="lead-row" style="font-size:12px"><span>${escapeHtml(e.text)}</span><span class="lead-bal" style="color:${e.amount>=0?'var(--green)':'var(--red)'}">${e.amount>=0?'+':''}${e.amount}</span></div>`
+    ).join('')||'<div style="text-align:center;color:var(--muted);padding:20px">Нет истории</div>'
+  }catch(e){}
+}
+
+// --- SEED ---
+function renderSeed(s){
+  let html='<div style="font-size:12px;color:var(--muted)">';
+  html+=`<p>Server seed hash: <code style="font-size:10px">${s.server_seed_hash?.slice(0,20)}...</code></p>`;
+  html+=`<p>Client seed: <code>${s.client_seed}</code></p>`;
+  html+=`<p>Nonce: ${s.nonce}</p></div>`;
+  const c=$('profileContent');if(c)c.innerHTML=html;
+}
+$('seedRotate').onclick=async()=>{
+  try{
+    const data=await api('/api/seed/rotate',{});
+    renderSeed(data);
+    if(data.revealed_previous)showRevealedSeed(data.revealed_previous);
+    toast('Сид сменён');
+  }catch(e){toast(e.message)}
+};
+function showRevealedSeed(data){
+  $('seedDisplay').innerHTML=
+    `<p>Server: <code style="font-size:10px">${escapeHtml(data.server_seed)}</code></p>`+
+    `<p>Client: <code>${escapeHtml(data.client_seed)}</code></p>`+
+    `<p>Использовано раундов: ${Number(data.nonce||0)}</p>`+
+    `<p>Hash: <code style="font-size:10px">${escapeHtml(data.hash)}</code></p>`;
+  $('seedDisplay').classList.remove('hide');
+}
+$('seedShow').onclick=async()=>{
+  try{
+    const data=await apiGet('/api/seed/verify');
+    showRevealedSeed(data);
+  }catch(e){toast(e.message)}
+};
+
+// --- TOP UP ---
+$('btnTopUp').onclick=()=>$('modalTopup').classList.add('on');
+$('modalTopupClose').onclick=()=>$('modalTopup').classList.remove('on');
+document.querySelectorAll('.chip-amount').forEach(b=>b.onclick=async()=>{
+  try{
+    const data=await api('/api/deposit',{amount:Number(b.dataset.amount)});
+    updateUI(data);
+    $('modalTopup').classList.remove('on');
+    toast('+' + data.amount + ' 🪙');
+  }catch(e){toast(e.message)}
+});
+$('topupSubmit').onclick=()=>{
+  document.querySelector('.chip-amount[data-amount="1000"]')?.click();
+};
+
+// --- PROFILE ---
+$('btnProfile').onclick=()=>$('modalProfile').classList.add('on');
+$('modalProfileClose').onclick=()=>$('modalProfile').classList.remove('on');
+
+// --- TABS ---
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  showView(b.dataset.view);
+  if(b.dataset.view==='leaderboard')loadLeaderboard();
+  if(b.dataset.view==='history')loadHistory();
+});
+
+// --- GAME CARDS ---
+document.querySelectorAll('.game-card').forEach(c=>c.onclick=()=>showGame(c.dataset.game));
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{
+  const view=b.dataset.back;
+  if(view==='lobby')showView('lobby');
+});
+
+// --- CRASH ---
+const cv=$('crashCanvas'),ctx=cv.getContext('2d'),field=$('crashField');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2),stars=[];
+
+function resizeCrash(){
+  W=field.clientWidth;H=field.clientHeight;
+  cv.width=W*DPR;cv.height=H*DPR;
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  stars=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,a:Math.random()*.6+.2}))
+}
+window.addEventListener('resize',resizeCrash);
+resizeCrash();
+
+function drawCrash(mult){
+  ctx.clearRect(0,0,W,H);
+  let g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#171038');g.addColorStop(.6,'#0b1022');g.addColorStop(1,'#070b16');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>{ctx.globalAlpha=s.a;ctx.fillStyle='#dce7ff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()});
+  ctx.globalAlpha=1;
+
+  // curve
+  ctx.strokeStyle='#4b31a4';ctx.lineWidth=2;ctx.shadowColor='#8b4dff';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.moveTo(40,H-70);
+  let px=40,py=H-70;
+  if(crashState==='fly'||crashState==='crash'){
+    const t=Math.min((mult-1)*100,Math.min(W-110,300));
+    px=40+t;py=H-70-t*0.6;
+    ctx.quadraticCurveTo(W*.45,H-95,px,py);
+  }
+  ctx.stroke();ctx.shadowBlur=0;
+  $('crashPlane').style.transform=`translate(${px-W*.55}px,${py-H*.46}px) rotate(-12deg)`;
+}
+
+function crashLoop(ts){
+  drawCrash(crashMult);
+  if(crashState==='fly'){
+    $('crashMult').textContent=crashMult.toFixed(2)+'x';
+    const auto=Number($('autoCashInput').value||9999);
+    if(stakeLocked&&!cashoutDone&&crashMult>=auto)doCashout();
+  }
+  raf=requestAnimationFrame(crashLoop);
+}
+
+function connectWS(){
+  if(ws)try{ws.close()}catch(e){}
+  const protocol=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(`${protocol}//${location.host}/ws`);
+  ws.onmessage=e=>{
+    try{
+      const msg=JSON.parse(e.data);
+      switch(msg.type){
+        case 'crash_state':
+          crashState=msg.state;
+          if(msg.state==='waiting'){
+            $('crashOverlay').classList.remove('hide');$('crashOverlay').className='crash-overlay';
+            $('crashBox').innerHTML='<span>Следующий раунд</span><b id="crashCount">5</b>';
+            $('crashBox').className='crash-box';
+            $('crashLabel').textContent='Ожидание';
+            stakeLocked=0;cashoutDone=false;settled=false;crashMult=1;roundId=msg.round_id;
+            updateCrashBtn();
+          }
+          if(msg.state==='flying'){
+            $('crashOverlay').classList.add('hide');
+            $('crashLabel').textContent='В полёте';
+            roundStart=performance.now();
+          }
+          break;
+        case 'crash_countdown':
+          const el=$('crashCount');
+          if(el)el.textContent=msg.countdown;
+          break;
+        case 'crash_tick':
+          crashMult=msg.multiplier;
+          $('crashMult').textContent=crashMult.toFixed(2)+'x';
+          updateCrashBtn();
+          renderCrashBets();
+          break;
+        case 'crash_result':
+          crashState='crash';
+          const ov=$('crashOverlay');ov.classList.remove('hide');ov.className='crash-overlay';
+          const bx=$('crashBox');bx.className='crash-box lose';
+          bx.innerHTML=`<span>Улетел на</span><b>${msg.crash_at.toFixed(2)}x</b>`;
+          crashHistoryStore=msg.history||crashHistoryStore;
+          renderCrashHistory();
+          if(stakeLocked&&!cashoutDone&&!settled){
+            settled=true;toast('Самолёт улетел, ставка проиграна');
+            stakeLocked=0;updateCrashBtn();
+          }
+          renderCrashBets();
+          // refresh balance after crash
+          loadState();
+          break;
+        case 'crash_bet_accepted':
+          stakeLocked=msg.stake;updateCrashBtn();toast('Ставка принята: '+money(msg.stake));
+          if(msg.balance!==undefined){balance=msg.balance;$('balance').textContent=money(balance)}
+          break;
+        case 'crash_cashed':
+          cashoutDone=true;updateCrashBtn();toast('Вывод: x'+msg.multiplier.toFixed(2));
+          if(msg.balance!==undefined){balance=msg.balance;$('balance').textContent=money(balance)}
+          break;
+        case 'error':
+          toast(msg.message);
+          break;
+      }
+    }catch(err){}
+  };
+  ws.onclose=()=>{setTimeout(connectWS,2000)};
+}
+
+function renderCrashHistory(){
+  $('crashHistory').innerHTML=crashHistoryStore.slice(0,12).map(v=>
+    `<span class="h-pill ${v>=3?'hot':v>=2?'gold':''}">${v.toFixed(2)}x</span>`
+  ).join('')
+}
+function renderCrashBets(){
+  // stub - show player count
+}
+function updateCrashBtn(){
+  const btn=$('crashBetBtn');
+  if(crashState==='wait'){
+    btn.textContent=stakeLocked?'✅ СТАВКА ПРИНЯТА':'🚀 СТАВКА';
+    btn.className='bet-action '+(stakeLocked?'btn-ghost off':'btn-violet');
+  }else if(crashState==='fly'&&stakeLocked&&!cashoutDone){
+    btn.textContent='💰 ВЫВЕСТИ '+money(Math.floor(stakeLocked*crashMult));
+    btn.className='bet-action btn-red';
+  }else{
+    btn.textContent='⏳ СТАВКИ ЗАКРЫТЫ';
+    btn.className='bet-action btn-ghost off';
+  }
+}
+
+function stakeVal(){return Math.max(10,parseInt($('stakeInput').value)||10)}
+
+async function placeBet(){
+  if(crashState!=='wait')return toast('Ставки закрыты');
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  if(!ws||ws.readyState!==1)return toast('Нет соединения');
+  ws.send(JSON.stringify({type:'crash_bet',token,stake:s,autoCashout:Number($('autoCashInput').value||9999)}));
+}
+
+async function doCashout(){
+  if(!stakeLocked||cashoutDone||crashState!=='fly')return;
+  if(!ws||ws.readyState!==1)return toast('Нет соединения');
+  ws.send(JSON.stringify({type:'crash_cashout',token}));
+}
+
+$('crashBetBtn').onclick=()=>{
+  if(crashState==='fly'&&stakeLocked&&!cashoutDone)doCashout();
+  else placeBet();
+};
+document.querySelectorAll('.bet-step').forEach(b=>b.onclick=()=>{$('stakeInput').value=Math.max(10,stakeVal()+Number(b.dataset.step))});
+document.querySelectorAll('.bet-quick button').forEach(b=>b.onclick=()=>{$('stakeInput').value=b.dataset.set});
+
+// --- ROULETTE ---
+function buildRoulette(){
+  const red=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+  $('rouletteGrid').innerHTML=Array.from({length:37},(_,i)=>
+    `<div class="rcell ${i===0?'zero':red.has(i)?'red':'black'}" data-num="${i}">${i}</div>`
+  ).join('')
+}
+buildRoulette();
+
+async function quickPlay(game,choice){
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  try{
+    const data=await api(`/api/game/${game}/play`,{stake:s,choice});
+    updateUI(data);
+    const r=data.result;
+    const txt=r.win?'🎉 Выигрыш '+money(r.payout):'😞 Проигрыш';
+    if(game==='roulette'){
+      document.querySelectorAll('.rcell').forEach(c=>c.classList.remove('hit'));
+      const hit=document.querySelector(`.rcell[data-num="${r.outcome}"]`);
+      if(hit)hit.classList.add('hit');
+      $('rouletteResult').textContent=`Выпало ${r.outcome} ${r.color}. ${txt}`;
+    }
+    if(game==='dice'){
+      const faces=['🎲','⚀','⚁','⚂','⚃','⚄','⚅'];
+      $('diceDisplay').textContent=faces[Number(r.outcome)]||'🎲';
+      $('diceResult').textContent=txt;
+    }
+    if(game==='coin'){
+      $('coinDisplay').textContent=r.outcome==='орел'?'👑':'🪙';
+      $('coinResult').textContent=`${r.outcome}. ${txt}`;
+    }
+    toast(txt);
+  }catch(e){toast(e.message)}
+}
+document.querySelectorAll('#gameRoulette .pick').forEach(b=>b.onclick=()=>quickPlay('roulette',b.dataset.choice));
+document.querySelectorAll('#gameDice .pick').forEach(b=>b.onclick=()=>quickPlay('dice',b.dataset.choice));
+document.querySelectorAll('#gameCoin .pick').forEach(b=>b.onclick=()=>quickPlay('coin',b.dataset.choice));
+
+// --- MINES ---
+function buildMinesGrid(){
+  $('minesGrid').innerHTML=Array.from({length:25},(_,i)=>
+    `<div class="mcell" data-idx="${i}">💎</div>`
+  ).join('');
+  document.querySelectorAll('.mcell').forEach(c=>c.onclick=()=>minesReveal(Number(c.dataset.idx)));
+}
+buildMinesGrid();
+
+document.querySelectorAll('.mines-conf').forEach(b=>b.onclick=function(){
+  document.querySelectorAll('.mines-conf').forEach(x=>x.classList.remove('on'));
+  this.classList.add('on');
+  minesGame.mines=Number(this.dataset.mines);
+});
+document.querySelector('.mines-conf').classList.add('on');
+
+$('minesStart').onclick=async()=>{
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  try{
+    const data=await api('/api/game/mines/start',{stake:s,mines:minesGame.mines});
+    updateUI(data);
+    minesGame.active=true;
+    document.querySelectorAll('.mcell').forEach(c=>{c.className='mcell';c.textContent='💎'});
+    $('minesResult').textContent='Игра начата! Открывай клетки';
+    $('minesCashout').classList.remove('hide');
+    $('minesStart').textContent='🔄 Новая игра';
+  }catch(e){toast(e.message)}
+};
+
+async function minesReveal(idx){
+  if(!minesGame.active)return toast('Начни игру');
+  try{
+    const data=await api('/api/game/mines/reveal',{cell:idx});
+    const r=data.result;
+    const cell=document.querySelector(`.mcell[data-idx="${idx}"]`);
+    if(r.status==='safe'){
+      cell.className='mcell safe revealed';
+      cell.textContent='💎';
+      $('minesResult').textContent=`💰 ${money(r.current_payout)}`;
+    }else if(r.status==='boom'){
+      cell.className='mcell mine revealed';
+      minesGame.active=false;
+      $('minesCashout').classList.add('hide');
+      $('minesResult').textContent='💥 Мина! Игра окончена';
+      toast('Мина! Проигрыш');
+      // reveal all mines
+      if(r.mines_positions){
+        r.mines_positions.forEach(p=>{
+          const mc=document.querySelector(`.mcell[data-idx="${p}"]`);
+          if(mc&&!mc.classList.contains('revealed')){mc.className='mcell mine revealed';mc.textContent=''}
+        })
+      }
+      updateUI(data);
+    }
+  }catch(e){toast(e.message)}
+}
+
+$('minesCashout').onclick=async()=>{
+  try{
+    const data=await api('/api/game/mines/cashout',{});
+    updateUI(data);
+    minesGame.active=false;
+    $('minesCashout').classList.add('hide');
+    $('minesResult').textContent='🎉 Вывод: '+money(data.cashout.payout);
+    toast('Выигрыш: '+money(data.cashout.payout));
+  }catch(e){toast(e.message)}
+};
+
+// --- SLOTS ---
+const SLOT_SYMBOLS=['🍒','🍋','🍊','🍇','💎','⭐','🔔','7️⃣'];
+$('slotsSpin').onclick=async()=>{
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  // animate
+  for(let i=0;i<5;i++){
+    const reel=$(('sl'+i));
+    reel.classList.add('spin');
+    setTimeout(()=>reel.classList.remove('spin'),300);
+  }
+  try{
+    const data=await api('/api/game/slots/play',{stake:s,choice:''});
+    updateUI(data);
+    const r=data.result;
+    r.reels.forEach((sym,i)=>{
+      const reel=$(('sl'+i));
+      reel.textContent=sym;
+    });
+    if(r.win){
+      $('slotsResult').textContent='🎉 '+money(r.payout);
+      $('slotsLines').textContent=r.win_lines.join(' | ');
+    }else{
+      $('slotsResult').textContent='😞 Проигрыш';
+      $('slotsLines').textContent='';
+    }
+    toast(r.win?'Выигрыш '+money(r.payout):'Проигрыш');
+  }catch(e){toast(e.message)}
+};
+
+// --- BLACKJACK ---
+$('bjStart').onclick=async()=>{
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  try{
+    const data=await api('/api/game/blackjack/start',{stake:s});
+    updateUI(data);
+    renderBJ(data.result);
+  }catch(e){toast(e.message)}
+};
+
+async function bjAction(action){
+  try{
+    const data=await api(`/api/game/blackjack/${action}`,{});
+    updateUI(data);
+    renderBJ(data.result);
+    if(data.result.status!=='playing')onBJEnd(data.result);
+  }catch(e){toast(e.message)}
+}
+
+function renderBJ(r){
+  const suitColor=c=>['♥','♦'].includes(c.slice(-1))?'red':'black';
+  const cardHTML=c=>`<span class="bj-card ${suitColor(c)}">${c}</span>`;
+
+  $('bjDealer').innerHTML=Array.isArray(r.dealer_hand)
+    ?r.dealer_hand.map(cardHTML).join('')
+    :r.dealer_hand?r.dealer_hand.split(' ').map(cardHTML).join(''):'';
+  $('bjPlayer').innerHTML=Array.isArray(r.player_hand)
+    ?r.player_hand.map(cardHTML).join('')
+    :r.player_hand?r.player_hand.split(' ').map(cardHTML).join(''):'';
+
+  if(r.player_value!==undefined)$('bjPlayerVal').textContent='Сумма: '+r.player_value;
+  if(r.dealer_value!==undefined)$('bjDealerVal').textContent='Сумма: '+r.dealer_value;
+
+  if(r.status==='playing'){
+    $('bjActions').innerHTML=
+      `<button class="btn btn-violet" onclick="bjAction('hit')">➕ Ещё</button>`+
+      `<button class="btn btn-red" onclick="bjAction('stand')">✋ Хватит</button>`;
+  }else{
+    onBJEnd(r);
+  }
+}
+
+function onBJEnd(r){
+  $('bjActions').innerHTML=`<button class="btn btn-violet" id="bjStart">▶ Начать заново</button>`;
+  $('bjStart').onclick=async()=>{
+    const s=stakeVal();
+    if(s>balance)return toast('Недостаточно средств');
+    try{
+      const data=await api('/api/game/blackjack/start',{stake:s});
+      updateUI(data);renderBJ(data.result);
+    }catch(e){toast(e.message)}
+  };
+  if(r.text)$('bjResult').textContent=r.text;
+}
+
+// --- INIT ---
+renderCrashHistory();
+raf=requestAnimationFrame(crashLoop);
+
+async function restoreSession(){
+  if(!token)return;
+  try{
+    const data=await apiGet('/api/user');
+    userId=data.user.user_id;
+    updateUI(data.user);
+    if(data.seed)renderSeed(data.seed);
+    $('modalAuth').classList.remove('on');
+    connectWS();
+  }catch(e){
+    localStorage.removeItem('casino_token');
+    token='';
+  }
+}
+
+try{
+  const tg=window.Telegram?.WebApp;
+  if(tg?.initData){doAuth()}
+  else{restoreSession()}
+}catch(e){restoreSession()}
+</script>
+</body>
+</html>
