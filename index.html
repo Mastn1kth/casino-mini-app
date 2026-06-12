@@ -7,170 +7,514 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2310182b'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='32'%3E%F0%9F%8E%B0%3C/text%3E%3C/svg%3E">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0a0e1a;--panel:#111827;--panel2:#1a2332;--line:#1e2d4a;--text:#e2eaff;--muted:#7b8aaa;--violet:#8b4dff;--blue:#4d78ff;--green:#31e981;--red:#ff4f6d;--gold:#ffd15c;--cyan:#54e1ff;--orange:#ff9c3d;--pink:#ff4f9d;--radius:10px;--shadow:0 8px 32px rgba(0,0,0,.5)}
+:root{
+  --bg:#070b15;--bg2:#0c1225;--panel:#0f1629;--panel2:#161e35;--panel3:#1c2546;
+  --line:#1d2a4a;--line2:#2a3d6a;--hl:#313d6e;
+  --text:#e2eaff;--text2:#b0beeb;--muted:#6b7ea0;
+  --violet:#8b4dff;--violet2:#6b2fd6;--violet3:#4d1aad;
+  --blue:#4d78ff;--cyan:#54e1ff;--teal:#31e9c8;
+  --green:#31e981;--green2:#0fbf63;
+  --gold:#ffd15c;--gold2:#e6b840;--gold3:#bf9628;
+  --red:#ff4f6d;--red2:#d63a54;--orange:#ff9c3d;--pink:#ff4f9d;
+  --radius:12px;--radius-sm:8px;--radius-lg:16px;
+  --shadow:0 8px 32px rgba(0,0,0,.6);--shadow-lg:0 16px 48px rgba(0,0,0,.7);
+  --glass:rgba(15,22,41,.85);--glass2:rgba(22,30,53,.75);
+  --ease:cubic-bezier(.22,.61,.36,1);--bounce:cubic-bezier(.34,1.56,.64,1)
+}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
-button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
+body{
+  min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);
+  font-family:Inter,'Segoe UI',system-ui,-apple-system,sans-serif;
+  overflow-x:hidden;font-weight:500;-webkit-font-smoothing:antialiased
+}
+button,input{font:inherit}button{border:0;cursor:pointer;color:inherit;user-select:none}
+input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
 .hide{display:none!important}
 
+/* animated bg */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 20%,rgba(139,77,255,.06),transparent),
+    radial-gradient(ellipse 60% 50% at 80% 80%,rgba(77,120,255,.04),transparent),
+    radial-gradient(ellipse 50% 40% at 50% 50%,rgba(84,225,255,.02),transparent);
+  animation:ambient 12s ease-in-out infinite alternate
+}
+@keyframes ambient{0%{opacity:.6}100%{opacity:1}}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--hl);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--violet)}
+
+/* utility */
+.glow-text{text-shadow:0 0 30px var(--violet)}
+.glow-gold{text-shadow:0 0 30px rgba(255,209,92,.5)}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* header */
-.hdr{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
-.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--violet),var(--blue));display:grid;place-items:center;font-size:20px;font-weight:900;box-shadow:0 0 24px #8b4dff44}
-.hdr-title{font-weight:950;font-size:18px;letter-spacing:-.3px}
-.hdr-title small{display:block;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-top:-1px}
-.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
-.bal-box{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
-.bal-icon{color:var(--gold)}.bal-val{font-weight:900;font-size:16px;color:var(--gold);white-space:nowrap}
-.btn{height:36px;padding:0 14px;border-radius:var(--radius);font-weight:900;font-size:13px;transition:all .15s}
-.btn-primary{background:linear-gradient(135deg,var(--green),#0fbf63);color:#03180d;box-shadow:0 8px 22px #31e98133}
-.btn-ghost{background:var(--panel2);border:1px solid var(--line);color:#cad6f2}
-.btn-violet{background:linear-gradient(135deg,var(--violet),#6b2fd6);color:#fff;box-shadow:0 8px 22px #8b4dff33}
-.btn-red{background:linear-gradient(135deg,var(--red),#d63a54);color:#fff;box-shadow:0 8px 22px #ff4f6d33}
-.btn-sm{height:30px;padding:0 10px;font-size:12px}
-.btn:active{transform:scale(.96)}
-.btn.off{background:var(--panel2);color:#6f7d9e;box-shadow:none;pointer-events:none}
+.hdr{
+  display:flex;align-items:center;gap:12px;padding:10px 16px;
+  background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30
+}
+.logo{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--violet),var(--violet3));
+  display:grid;place-items:center;font-size:18px;font-weight:900;
+  box-shadow:0 0 24px rgba(139,77,255,.25);
+  transition:box-shadow .3s var(--ease)
+}
+.logo:hover{box-shadow:0 0 40px rgba(139,77,255,.45)}
+.hdr-title{font-weight:950;font-size:17px;letter-spacing:-.3px;background:linear-gradient(135deg,var(--text),var(--text2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr-title small{display:block;font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.8px;margin-top:-2px;-webkit-text-fill-color:var(--muted)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.bal-box{
+  display:flex;align-items:center;gap:6px;
+  background:linear-gradient(135deg,rgba(0,0,0,.4),rgba(0,0,0,.2));
+  border:1px solid rgba(255,209,92,.15);border-radius:var(--radius);
+  padding:5px 10px;transition:border-color .2s
+}
+.bal-box:hover{border-color:rgba(255,209,92,.3)}
+.bal-icon{color:var(--gold);font-size:14px}
+.bal-val{font-weight:950;font-size:15px;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:36px;padding:0 14px;border-radius:var(--radius);
+  font-weight:850;font-size:13px;transition:all .2s var(--ease);
+  position:relative;overflow:hidden;letter-spacing:.2px
+}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.06);opacity:0;transition:opacity .2s}
+.btn:hover::after{opacity:1}
+.btn:active{transform:scale(.94)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#03180d;box-shadow:0 6px 20px rgba(49,233,129,.2)
+}
+.btn-primary:hover{box-shadow:0 8px 28px rgba(49,233,129,.35)}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--hl);color:var(--text)}
+.btn-violet{
+  background:linear-gradient(135deg,var(--violet),var(--violet2));
+  color:#fff;box-shadow:0 6px 20px rgba(139,77,255,.2)
+}
+.btn-violet:hover{box-shadow:0 8px 28px rgba(139,77,255,.35)}
+.btn-red{
+  background:linear-gradient(135deg,var(--red),var(--red2));
+  color:#fff;box-shadow:0 6px 20px rgba(255,79,109,.2)
+}
+.btn-red:hover{box-shadow:0 8px 28px rgba(255,79,109,.35)}
+.btn-sm{height:30px;padding:0 10px;font-size:11px;border-radius:var(--radius-sm)}
+.btn.off{background:var(--panel2);color:var(--muted);box-shadow:none;pointer-events:none}
+.btn.off::after{display:none}
 
 /* tabs */
-.tabs{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;scrollbar-width:none;background:var(--bg)}
+.tabs{
+  display:flex;gap:6px;padding:8px 16px;overflow-x:auto;scrollbar-width:none;
+  background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:58px;z-index:20
+}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);font-weight:850;font-size:13px;transition:all .15s;color:#aebce0}
-.tab:hover{border-color:#4d78ff66}
-.tab.on{background:linear-gradient(135deg,#253463,#51279a);border-color:#7957ff;color:#fff;box-shadow:0 0 20px #744dff33}
+.tab{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;
+  border-radius:var(--radius);background:var(--panel);
+  border:1px solid var(--line);font-weight:800;font-size:12px;
+  transition:all .2s var(--ease);color:var(--text2);white-space:nowrap
+}
+.tab:hover{border-color:var(--violet);color:var(--text)}
+.tab.on{
+  background:linear-gradient(135deg,rgba(37,52,99,.8),rgba(81,39,154,.8));
+  border-color:var(--violet);color:#fff;box-shadow:0 0 20px rgba(116,77,255,.2)
+}
 
 /* lobby */
-.lobby{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:12px 16px}
-.game-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
-.game-card:hover{border-color:#7957ff66;transform:translateY(-2px);box-shadow:var(--shadow)}
-.game-card:active{transform:scale(.97)}
-.game-icon{font-size:42px;margin-bottom:10px}
-.game-name{font-weight:950;font-size:18px;margin-bottom:4px}
-.game-desc{font-size:12px;color:var(--muted);line-height:1.3}
-.game-badge{position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;text-transform:uppercase}
-.badge-hot{background:#6129b2;color:#fff}
-.badge-new{background:#1f6848;color:#c7ffe0}
+.lobby{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:12px;padding:12px 16px;animation:fadeIn .4s var(--ease)
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.game-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:20px;cursor:pointer;transition:all .3s var(--ease);
+  position:relative;overflow:hidden
+}
+.game-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.02),transparent 60%);
+  pointer-events:none
+}
+.game-card::after{
+  content:'';position:absolute;inset:-2px;border-radius:calc(var(--radius-lg) + 2px);
+  background:linear-gradient(135deg,var(--violet),transparent 50%,transparent);
+  opacity:0;transition:opacity .4s var(--ease);z-index:-1
+}
+.game-card:hover{border-color:transparent;transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.game-card:hover::after{opacity:.4}
+.game-card:active{transform:scale(.96)}
+.game-icon{font-size:44px;margin-bottom:10px;display:block;transition:transform .3s var(--bounce)}
+.game-card:hover .game-icon{transform:scale(1.15) rotate(-5deg)}
+.game-name{font-weight:950;font-size:17px;margin-bottom:3px;letter-spacing:-.2px}
+.game-desc{font-size:12px;color:var(--muted);line-height:1.4}
+.game-badge{
+  position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:6px;
+  font-size:9px;font-weight:950;text-transform:uppercase;letter-spacing:.5px
+}
+.badge-hot{background:linear-gradient(135deg,#6129b2,#8b4dff);color:#fff;box-shadow:0 0 12px rgba(139,77,255,.3)}
+.badge-new{background:linear-gradient(135deg,#1f6848,#31e981);color:#03180d;box-shadow:0 0 12px rgba(49,233,129,.2)}
 
 /* game area */
-.game-area{display:none;padding:0;height:calc(100vh - 110px);overflow-y:auto}
-.game-area.on{display:flex;flex-direction:column}
-.game-area .back{margin:12px 16px 0;align-self:flex-start}
+.game-area{
+  display:none;padding:0;height:calc(100vh - 110px);height:calc(100dvh - 110px);overflow-y:auto
+}
+.game-area.on{display:flex;flex-direction:column;animation:gameIn .35s var(--ease)}
+@keyframes gameIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.game-area .back{margin:10px 16px 0;align-self:flex-start}
 
 /* crash */
-.crash-field{position:relative;flex:1;min-height:320px;overflow:hidden;background:linear-gradient(180deg,#130d2c,#080d1d 70%,var(--bg))}
+.crash-field{
+  position:relative;flex:1;min-height:340px;overflow:hidden;
+  background:linear-gradient(180deg,#0d0824 0%,#070b15 60%,#0a0e1a 100%);
+  margin:8px 12px;border-radius:var(--radius-lg);border:1px solid var(--line);
+  box-shadow:inset 0 0 60px rgba(139,77,255,.05),var(--shadow)
+}
 .crash-field canvas{position:absolute;inset:0;width:100%;height:100%}
-.crash-mult{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;z-index:3;pointer-events:none}
-.crash-mult strong{font-size:clamp(40px,8vw,80px);font-weight:900;color:#9c58ff;text-shadow:0 0 40px #8b4dff;font-variant-numeric:tabular-nums}
-.crash-mult span{display:block;color:#8994b6;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:900}
-.crash-plane{position:absolute;left:55%;top:46%;font-size:38px;z-index:4;filter:drop-shadow(0 0 18px #ff8a00);transition:transform .06s linear;pointer-events:none}
-.crash-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:rgba(7,11,22,.62);backdrop-filter:blur(2px)}
+.crash-mult{
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  text-align:center;z-index:3;pointer-events:none;
+  background:rgba(7,11,21,.5);padding:8px 24px;border-radius:16px;
+  backdrop-filter:blur(8px);border:1px solid rgba(139,77,255,.15)
+}
+.crash-mult strong{
+  font-size:clamp(44px,9vw,88px);font-weight:950;
+  background:linear-gradient(135deg,#c288ff,#8b4dff,#6a2fdd);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 30px rgba(139,77,255,.4));
+  font-variant-numeric:tabular-nums
+}
+.crash-mult span{
+  display:block;color:var(--text2);font-size:10px;text-transform:uppercase;
+  letter-spacing:2.5px;font-weight:800
+}
+.crash-plane{
+  position:absolute;left:55%;top:46%;font-size:40px;z-index:4;
+  filter:drop-shadow(0 0 24px rgba(255,138,0,.5));
+  transition:transform .06s linear;pointer-events:none
+}
+.crash-overlay{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:5;
+  background:rgba(7,11,22,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)
+}
 .crash-overlay.ok{display:none}
-.crash-box{text-align:center}
-.crash-box b{display:block;font-size:52px;line-height:1;text-shadow:0 0 24px #ffd15c70;color:var(--gold)}
-.crash-box span{color:#9eaccd;font-weight:900;text-transform:uppercase;letter-spacing:2px;font-size:12px}
-.crash-box.lose b{color:var(--red);text-shadow:0 0 28px #ff4f6d}
-.crash-bets{position:absolute;top:8px;right:8px;z-index:4;display:grid;gap:4px;background:rgba(0,0,0,.5);padding:8px;border-radius:8px;font-size:11px;min-width:120px;backdrop-filter:blur(4px)}
-.crash-bet-row{display:flex;justify-content:space-between;gap:8px;color:#bcc8e8}
+.crash-box{text-align:center;animation:fadeIn .5s var(--bounce)}
+.crash-box b{display:block;font-size:54px;line-height:1;color:var(--gold);filter:drop-shadow(0 0 30px rgba(255,209,92,.4))}
+.crash-box span{color:var(--text2);font-weight:900;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+.crash-box.lose b{color:var(--red);filter:drop-shadow(0 0 30px rgba(255,79,109,.4))}
+.crash-bets{
+  position:absolute;top:8px;right:8px;z-index:4;display:grid;gap:3px;
+  background:rgba(7,11,21,.7);padding:8px 10px;border-radius:var(--radius-sm);
+  font-size:11px;min-width:110px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid var(--line)
+}
+.crash-bet-row{display:flex;justify-content:space-between;gap:8px;color:var(--text2)}
+.crash-bet-row span:last-child{font-weight:900;color:var(--text)}
+#crashHistory{animation:fadeIn .3s var(--ease)}
 
 /* bet bar */
-.bet-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
-.bet-group{display:grid;gap:6px}
-.bet-row{display:flex;gap:6px}
-.bet-input{height:40px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:#fff;font-weight:900;text-align:center;padding:0 8px;outline:0}
-.bet-input:focus{border-color:var(--violet)}
-.bet-step{width:36px;height:40px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;font-weight:900;color:var(--muted)}
-.bet-quick{display:flex;gap:4px}
-.bet-quick button{flex:1;height:26px;border-radius:6px;background:rgba(139,77,255,.12);border:1px solid #3a2a6a;font-weight:850;font-size:11px;color:#b9c7ef}
-.bet-action{height:44px;border-radius:var(--radius);font-weight:950;font-size:15px}
+.bet-bar{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;
+  background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-top:1px solid var(--line);
+  position:sticky;bottom:0;z-index:10
+}
+.bet-group{display:grid;gap:5px}
+.bet-row{display:flex;gap:5px}
+.bet-input{
+  height:40px;background:rgba(0,0,0,.35);border:1px solid var(--line);
+  border-radius:var(--radius-sm);color:#fff;font-weight:900;text-align:center;
+  padding:0 6px;outline:none;transition:border-color .2s var(--ease);
+  font-size:14px;width:100%;font-variant-numeric:tabular-nums
+}
+.bet-input:focus{border-color:var(--violet);box-shadow:0 0 20px rgba(139,77,255,.1)}
+.bet-step{
+  width:34px;height:40px;background:rgba(0,0,0,.35);border:1px solid var(--line);
+  border-radius:var(--radius-sm);font-weight:900;color:var(--text2);font-size:16px;
+  transition:all .15s
+}
+.bet-step:hover{background:var(--panel3);color:var(--text)}
+.bet-quick{display:flex;gap:3px}
+.bet-quick button{
+  flex:1;height:26px;border-radius:6px;
+  background:linear-gradient(135deg,rgba(139,77,255,.08),rgba(77,120,255,.05));
+  border:1px solid rgba(139,77,255,.2);font-weight:800;font-size:10px;
+  color:var(--text2);transition:all .15s;letter-spacing:.3px
+}
+.bet-quick button:hover{background:rgba(139,77,255,.15);border-color:var(--violet);color:var(--text)}
+.bet-action{height:44px;border-radius:var(--radius);font-weight:950;font-size:14px;letter-spacing:.5px}
 
 /* roulette */
-.roulette-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:320px;margin:16px auto}
-.rcell{height:38px;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:13px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;transition:all .15s}
-.rcell:hover{border-color:#7957ff}
-.rcell.red{background:#5f1f38}.rcell.black{background:#111827}.rcell.zero{background:#1f684a}
-.rcell.hit{box-shadow:0 0 0 2px var(--gold),0 0 20px #ffd15c55}
+.roulette-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:5px;
+  max-width:320px;margin:14px auto;padding:0 12px
+}
+.rcell{
+  height:40px;border-radius:var(--radius-sm);display:grid;place-items:center;
+  font-weight:900;font-size:13px;background:var(--panel2);
+  border:1px solid var(--line);cursor:pointer;transition:all .2s var(--ease)
+}
+.rcell:hover{border-color:var(--violet);transform:scale(1.05);z-index:2}
+.rcell:active{transform:scale(.92)}
+.rcell.red{background:linear-gradient(135deg,#5f1f38,#8a2d55);border-color:#8a2d55}
+.rcell.black{background:linear-gradient(135deg,#111827,#1a2332);border-color:#2a3960}
+.rcell.zero{background:linear-gradient(135deg,#1f684a,#31e98144);border-color:#31e981}
+.rcell.hit{box-shadow:0 0 0 3px var(--gold),0 0 30px rgba(255,209,92,.4);z-index:3;animation:hitPop .4s var(--bounce)}
+@keyframes hitPop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
 
 /* dice */
-.dice-box{width:min(200px,60vw);height:min(200px,60vw);margin:24px auto;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-size:80px;box-shadow:inset 0 0 40px #0005,var(--shadow)}
-.dice-picks,.game-picks{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px 16px}
-.pick{height:40px;padding:0 16px;border-radius:var(--radius);background:var(--panel2);border:1px solid var(--line);font-weight:900;font-size:13px;transition:all .15s}
-.pick:hover{border-color:#7957ff}.pick:active{transform:scale(.95)}
-.pick.red{background:#6b203d}.pick.black{background:#0f1628;border-color:#2a3960}.pick.green{background:#1e6848}
+.dice-box{
+  width:min(180px,55vw);height:min(180px,55vw);margin:20px auto;
+  border-radius:var(--radius-lg);border:1px solid var(--line);
+  background:linear-gradient(135deg,var(--panel),var(--panel2));
+  display:grid;place-items:center;font-size:72px;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.4),var(--shadow);
+  transition:transform .3s var(--bounce)
+}
+.dice-box:active{transform:scale(.95)}
+.dice-picks,.game-picks{
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px 16px
+}
+.pick{
+  height:38px;padding:0 14px;border-radius:var(--radius);
+  background:var(--panel2);border:1px solid var(--line);
+  font-weight:900;font-size:12px;transition:all .2s var(--ease);
+  letter-spacing:.2px
+}
+.pick:hover{border-color:var(--violet);background:var(--panel3)}
+.pick:active{transform:scale(.93)}
+.pick.red{background:linear-gradient(135deg,#6b203d,#8a2d55);border-color:#8a2d55}
+.pick.black{background:linear-gradient(135deg,#0f1628,#1a2332);border-color:#2a3960}
+.pick.green{background:linear-gradient(135deg,#1e6848,#31e98144);border-color:#31e981}
 
 /* slots */
-.slots-box{display:flex;gap:8px;justify-content:center;padding:24px 16px;perspective:800px}
-.slot-reel{width:64px;height:80px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:38px;box-shadow:inset 0 0 20px #0005;transition:transform .3s}
-.slot-reel.spin{animation:slotSpin .2s ease-in-out}
-@keyframes slotSpin{0%{transform:translateY(-20px);opacity:.5}100%{transform:translateY(0);opacity:1}}
+.slots-box{
+  display:flex;gap:6px;justify-content:center;padding:20px 16px;perspective:800px
+}
+.slot-reel{
+  width:60px;height:76px;border-radius:var(--radius-sm);
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);display:grid;place-items:center;
+  font-size:34px;box-shadow:inset 0 0 20px rgba(0,0,0,.5);
+  transition:transform .15s
+}
+.slot-reel.spin{animation:slotSpin .15s var(--bounce)}
+@keyframes slotSpin{
+  0%{transform:translateY(-20px) scale(.8);opacity:.3}
+  60%{transform:translateY(4px) scale(1.05)}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
 
 /* mines */
-.mines-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:340px;margin:16px auto;padding:0 16px}
-.mcell{aspect-ratio:1;border-radius:8px;background:var(--panel2);border:2px solid var(--line);display:grid;place-items:center;font-size:24px;cursor:pointer;transition:all .15s}
-.mcell:hover{border-color:#7957ff}
-.mcell.safe{background:#1f6848;border-color:#31e981;cursor:default}
-.mcell.mine{background:#6b203d;border-color:var(--red);cursor:default}
+.mines-grid{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:7px;
+  max-width:340px;margin:14px auto;padding:0 16px
+}
+.mcell{
+  aspect-ratio:1;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--panel2),var(--panel));
+  border:2px solid var(--line);display:grid;place-items:center;
+  font-size:22px;cursor:pointer;transition:all .2s var(--ease)
+}
+.mcell:hover{border-color:var(--violet);transform:scale(1.06)}
+.mcell:active{transform:scale(.92)}
+.mcell.safe{
+  background:linear-gradient(135deg,#1f6848,#31e98122);
+  border-color:var(--green);cursor:default;box-shadow:0 0 16px rgba(49,233,129,.15)
+}
+.mcell.mine{
+  background:linear-gradient(135deg,#6b203d,#ff4f6d22);
+  border-color:var(--red);cursor:default;box-shadow:0 0 16px rgba(255,79,109,.15)
+}
 .mcell.mine::after{content:"💣"}
 .mcell.revealed{cursor:default}
+.mines-conf.on{background:var(--violet);border-color:var(--violet);color:#fff}
 
 /* blackjack */
-.bj-table{max-width:500px;margin:16px auto;padding:0 16px}
-.bj-hand{margin-bottom:16px}
-.bj-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:900;margin-bottom:6px}
-.bj-cards{display:flex;gap:6px;flex-wrap:wrap}
-.bj-card{padding:10px 14px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-weight:900;font-size:16px;min-width:40px;text-align:center}
+.bj-table{max-width:480px;margin:14px auto;padding:0 16px}
+.bj-hand{
+  margin-bottom:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius-lg);padding:14px;box-shadow:inset 0 0 30px rgba(0,0,0,.3)
+}
+.bj-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:900;margin-bottom:8px}
+.bj-cards{display:flex;gap:5px;flex-wrap:wrap}
+.bj-card{
+  padding:8px 12px;border-radius:var(--radius-sm);
+  background:var(--panel2);border:1px solid var(--line);
+  font-weight:900;font-size:15px;min-width:36px;text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.3)
+}
 .bj-card.red{color:var(--red)}.bj-card.black{color:var(--text)}
-.bj-value{font-size:12px;color:var(--muted);margin-top:4px;font-weight:800}
-.bj-actions{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.bj-value{font-size:12px;color:var(--text2);margin-top:6px;font-weight:800}
+.bj-actions{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+
+/* landing */
+.landing-field{
+  position:relative;flex:1;min-height:340px;overflow:hidden;
+  background:linear-gradient(180deg,#0d2137 0%,#091b30 40%,#0f3460 100%);
+  margin:8px 12px;border-radius:var(--radius-lg);border:1px solid var(--line);
+  box-shadow:var(--shadow)
+}
+.landing-canvas{position:absolute;inset:0;width:100%;height:100%}
+.landing-ui{position:absolute;inset:0;z-index:3;pointer-events:none}
+.landing-hud{
+  position:absolute;top:10px;left:10px;z-index:4;display:grid;gap:3px;
+  background:rgba(7,11,21,.7);padding:8px 12px;border-radius:var(--radius-sm);
+  font-size:11px;color:var(--text2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid var(--line)
+}
+.landing-hud span{font-weight:950;color:var(--gold)}
+.landing-overlay{
+  position:absolute;inset:0;display:grid;place-items:center;z-index:5;
+  background:rgba(7,11,22,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)
+}
+.landing-overlay.hide{display:none}
+.landing-box{text-align:center;animation:fadeIn .5s var(--bounce)}
+.landing-box b{display:block;font-size:34px;line-height:1.2;color:var(--gold);filter:drop-shadow(0 0 24px rgba(255,209,92,.4))}
+.landing-box span{color:var(--text2);font-weight:900;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+.landing-box.lose b{color:var(--red);filter:drop-shadow(0 0 28px rgba(255,79,109,.4))}
+.landing-box.lose span{color:var(--red)}
+
+/* sicbo */
+.sicbo-dice{display:flex;gap:14px;justify-content:center;padding:20px 16px}
+.sicbo-die{
+  width:66px;height:66px;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);display:grid;place-items:center;
+  font-size:34px;box-shadow:inset 0 0 20px rgba(0,0,0,.4),0 4px 12px rgba(0,0,0,.3);
+  transition:transform .3s var(--bounce)
+}
+.sicbo-die.roll{animation:diceRoll .4s var(--bounce)}
+@keyframes diceRoll{0%{transform:rotateX(0) rotateY(0) scale(1)}50%{transform:rotateX(180deg) rotateY(180deg) scale(1.2)}100%{transform:rotateX(360deg) rotateY(360deg) scale(1)}}
+.sicbo-picks{
+  display:flex;gap:5px;flex-wrap:wrap;justify-content:center;
+  padding:10px 16px;max-width:500px;margin:0 auto
+}
+.sicbo-pick{
+  height:36px;padding:0 12px;border-radius:var(--radius-sm);
+  background:var(--panel2);border:1px solid var(--line);
+  font-weight:900;font-size:11px;transition:all .2s var(--ease);
+  letter-spacing:.2px
+}
+.sicbo-pick:hover{border-color:var(--violet)}
+.sicbo-pick:active{transform:scale(.93)}
+.sicbo-pick.on{
+  background:linear-gradient(135deg,rgba(37,52,99,.8),rgba(81,39,154,.8));
+  border-color:var(--violet);color:#fff;box-shadow:0 0 16px rgba(116,77,255,.2)
+}
 
 /* game result */
-.game-result{text-align:center;padding:8px 16px;font-weight:900;font-size:16px;min-height:32px;color:var(--gold)}
+.game-result{
+  text-align:center;padding:6px 16px 10px;font-weight:900;font-size:15px;
+  min-height:30px;color:var(--gold);letter-spacing:.2px
+}
 
 /* leaderboard */
-.leader{max-width:500px;margin:12px auto;padding:0 16px}
-.lead-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
-.lead-rank{font-weight:900;color:var(--muted);width:24px;text-align:center}
-.lead-name{font-weight:800;flex:1}
-.lead-bal{font-weight:900;color:var(--gold)}
+.leader{max-width:480px;margin:12px auto;padding:0 16px}
+.lead-row{
+  display:flex;align-items:center;gap:10px;padding:8px 12px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);margin-bottom:5px;transition:border-color .2s
+}
+.lead-row:hover{border-color:var(--hl)}
+.lead-rank{font-weight:900;color:var(--muted);width:24px;text-align:center;font-size:14px}
+.lead-name{font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead-bal{font-weight:950;color:var(--gold);font-variant-numeric:tabular-nums}
 
 /* history pills */
-.history-pills{display:flex;gap:5px;padding:8px 16px;overflow-x:auto;scrollbar-width:none}
+.history-pills{
+  display:flex;gap:4px;padding:6px 16px;overflow-x:auto;scrollbar-width:none
+}
 .history-pills::-webkit-scrollbar{display:none}
-.h-pill{flex:0 0 auto;padding:4px 10px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:900}
-.h-pill.hot{background:#6129b2;border-color:#8b4dff;color:#fff}
-.h-pill.gold{background:#5a4617;border-color:#ffd15c;color:var(--gold)}
+.h-pill{
+  flex:0 0 auto;padding:3px 8px;border-radius:5px;
+  background:var(--panel);border:1px solid var(--line);
+  font-size:11px;font-weight:900;transition:all .15s
+}
+.h-pill.hot{background:linear-gradient(135deg,#6129b2,#8b4dff);border-color:var(--violet);color:#fff}
+.h-pill.gold{background:linear-gradient(135deg,#5a4617,#bf9628);border-color:var(--gold);color:var(--gold)}
 
 /* modal */
-.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(2,5,12,.75);padding:16px;backdrop-filter:blur(4px)}
+.modal{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(2,5,12,.75);padding:16px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)
+}
 .modal.on{display:flex}
-.modal-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.modal.on .modal-card{animation:modalIn .35s var(--bounce)}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-card{
+  width:min(420px,100%);background:var(--glass);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:20px;display:grid;gap:12px;box-shadow:var(--shadow-lg);
+  max-height:90vh;overflow-y:auto
+}
 .modal-head{display:flex;align-items:center;justify-content:space-between}
-.modal-head h2{font-size:18px;font-weight:950}
-.modal-close{width:34px;height:34px;border-radius:8px;background:var(--panel2);display:grid;place-items:center;font-size:20px;color:var(--muted)}
-.modal-field{display:grid;gap:6px}
-.modal-field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:900}
-.modal-field input{height:42px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;color:#fff;padding:0 12px;outline:0;font-weight:800}
-.modal-field input:focus{border-color:var(--violet)}
-.modal-warn{font-size:12px;line-height:1.4;color:#aebce0;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:8px;padding:10px}
+.modal-head h2{font-size:17px;font-weight:950}
+.modal-close{
+  width:32px;height:32px;border-radius:var(--radius-sm);
+  background:var(--panel2);display:grid;place-items:center;
+  font-size:18px;color:var(--muted);transition:all .15s;border:1px solid var(--line)
+}
+.modal-close:hover{background:var(--panel3);color:var(--text);border-color:var(--hl)}
+.modal-field{display:grid;gap:5px}
+.modal-field label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:900}
+.modal-field input{
+  height:40px;background:rgba(0,0,0,.4);border:1px solid var(--line);
+  border-radius:var(--radius-sm);color:#fff;padding:0 12px;outline:none;
+  font-weight:800;transition:border-color .2s var(--ease)
+}
+.modal-field input:focus{border-color:var(--violet);box-shadow:0 0 20px rgba(139,77,255,.08)}
+.modal-warn{
+  font-size:11px;line-height:1.4;color:var(--text2);
+  background:rgba(0,0,0,.25);border:1px solid var(--line);
+  border-radius:var(--radius-sm);padding:8px 10px
+}
+.chip-amount{height:38px!important}
 
 /* toast */
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:80;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;font-weight:850;font-size:14px;color:#fff;opacity:0;transition:opacity .2s;max-width:calc(100vw - 32px);box-shadow:var(--shadow)}
+.toast{
+  position:fixed;left:50%;top:16px;transform:translateX(-50%);
+  z-index:80;background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:10px 16px;font-weight:850;font-size:13px;color:var(--text);
+  opacity:0;transition:opacity .25s var(--ease);
+  max-width:calc(100vw - 32px);box-shadow:var(--shadow-lg);pointer-events:none;
+  letter-spacing:.2px
+}
 
 @media(max-width:640px){
   .lobby{grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 10px}
-  .game-card{padding:14px}.game-icon{font-size:32px}.game-name{font-size:15px}
-  .bet-bar{grid-template-columns:1fr;gap:6px}
-  .crash-field{min-height:280px}
-  .slots-box{gap:4px}.slot-reel{width:48px;height:64px;font-size:28px}
+  .game-card{padding:14px;border-radius:var(--radius)}
+  .game-icon{font-size:32px}.game-name{font-size:15px}
+  .game-card::after{border-radius:calc(var(--radius) + 2px)}
+  .bet-bar{grid-template-columns:1fr;gap:6px;padding:8px 10px}
+  .crash-field,.landing-field{min-height:260px;margin:6px 10px}
+  .slots-box{gap:4px}.slot-reel{width:48px;height:60px;font-size:26px}
+  .hdr{padding:8px 12px}.tabs{padding:6px 12px;top:54px}
+  .crash-mult strong{font-size:clamp(36px,10vw,56px)}
+  .modal-card{padding:16px}
 }
 </style>
 </head>
 <body>
 <div id="app">
   <header class="hdr">
-    <div class="logo">🎰</div>
-    <div class="hdr-title">Casino<small>Mini App</small></div>
+    <div class="logo">♦</div>
+    <div class="hdr-title">CASINO<small>DEMO</small></div>
     <div class="hdr-right">
       <div class="bal-box"><span class="bal-icon">🪙</span><span class="bal-val" id="balance">0</span></div>
-      <button class="btn btn-primary btn-sm" id="btnTopUp">+</button>
-      <button class="btn btn-ghost btn-sm" id="btnProfile">👤</button>
+      <button class="btn btn-primary btn-sm" id="btnTopUp" aria-label="Пополнить">+</button>
+      <button class="btn btn-ghost btn-sm" id="btnProfile" aria-label="Профиль">👤</button>
     </div>
   </header>
 
@@ -219,6 +563,17 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
       <div class="game-icon">🃏</div>
       <div class="game-name">Блэкджек</div>
       <div class="game-desc">Обыграй дилера</div>
+    </div>
+    <div class="game-card" data-game="landing" style="border-top:3px solid var(--cyan)">
+      <div class="game-icon">🛩️</div>
+      <div class="game-name">Посадка</div>
+      <div class="game-desc">Посади самолёт на авианосец</div>
+      <span class="game-badge badge-new">NEW</span>
+    </div>
+    <div class="game-card" data-game="sicbo" style="border-top:3px solid var(--gold)">
+      <div class="game-icon">🎲</div>
+      <div class="game-name">Sic Bo (Кости)</div>
+      <div class="game-desc">Больше/меньше, дубли, трипсы</div>
       <span class="game-badge badge-new">NEW</span>
     </div>
   </div>
@@ -241,7 +596,7 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
       <canvas id="crashCanvas"></canvas>
       <div class="crash-mult"><strong id="crashMult">1.00x</strong><span id="crashLabel">Ожидание</span></div>
       <div class="crash-plane" id="crashPlane">🚀</div>
-      <div class="crash-overlay" id="crashOverlay"><div class="crash-box" id="crashBox"><span>Следующий раунд</span><b id="crashCount">5</b></div></div>
+      <div class="crash-overlay" id="crashOverlay"><div class="crash-box" id="crashBox"><span>Следующий раунд</span><b id="crashCount">5</b><small style="display:block;color:var(--muted);font-size:11px;margin-top:6px;font-weight:800;text-transform:uppercase;letter-spacing:1px">сек</small></div></div>
       <div class="hide crash-bets" id="crashBets"></div>
     </div>
     <div class="history-pills" id="crashHistory"></div>
@@ -251,7 +606,7 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
         <div class="bet-quick"><button data-set="50">50</button><button data-set="100">100</button><button data-set="500">500</button><button data-set="1000">1K</button><button data-set="5000">5K</button></div>
       </div>
       <div class="bet-group">
-        <div class="bet-row"><input class="bet-input" id="autoCashInput" type="number" value="2.00" step="0.1" min="1.1" style="flex:1"><button class="bet-action btn-violet" id="crashBetBtn">СТАВКА</button></div>
+        <div class="bet-row"><input class="bet-input" id="autoCashInput" type="number" value="2.00" step="0.1" min="1.1" placeholder="x2.00" style="flex:1"><button class="bet-action btn-violet" id="crashBetBtn">СТАВКА</button></div>
       </div>
     </div>
   </div>
@@ -294,8 +649,8 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
   <!-- MINES -->
   <div class="game-area" id="gameMines">
     <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
-    <div style="display:flex;gap:8px;justify-content:center;padding:10px 16px">
-      <button class="btn btn-ghost btn-sm mines-conf" data-mines="3">💣 3</button>
+    <div style="display:flex;gap:6px;justify-content:center;padding:10px 16px">
+      <button class="btn btn-ghost btn-sm mines-conf on" data-mines="3">💣 3</button>
       <button class="btn btn-ghost btn-sm mines-conf" data-mines="5">💣 5</button>
       <button class="btn btn-ghost btn-sm mines-conf" data-mines="7">💣 7</button>
       <button class="btn btn-ghost btn-sm mines-conf" data-mines="10">💣 10</button>
@@ -332,26 +687,72 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
       <div class="bj-hand"><div class="bj-label">🎴 Дилер</div><div class="bj-cards" id="bjDealer"></div><div class="bj-value" id="bjDealerVal"></div></div>
       <div class="bj-hand"><div class="bj-label">🧑 Вы</div><div class="bj-cards" id="bjPlayer"></div><div class="bj-value" id="bjPlayerVal"></div></div>
       <div class="bj-actions" id="bjActions">
-        <button class="btn btn-violet" id="bjStart">▶ Начать</button>
+        <button class="btn btn-violet" id="bjStart" style="padding:0 24px;height:40px">▶ Начать</button>
       </div>
       <div class="game-result" id="bjResult"></div>
     </div>
+  </div>
+
+  <!-- LANDING GAME -->
+  <div class="game-area" id="gameLanding">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="landing-field" id="landingField">
+      <canvas class="landing-canvas" id="landingCanvas"></canvas>
+      <div class="landing-hud">
+        <div>📏 Высота: <span id="landAlt">0</span>м</div>
+        <div>📐 Угол: <span id="landAngle">0</span>°</div>
+        <div>💨 Скорость: <span id="landSpeed">0</span> км/ч</div>
+        <div>🏆 Посадок: <span id="landScore">0</span></div>
+      </div>
+      <div class="landing-overlay" id="landingOverlay">
+        <div class="landing-box" id="landingBox">
+          <span>🏁 Нажми СТАРТ</span>
+          <b>Посади самолёт<br>на авианосец</b>
+        </div>
+      </div>
+    </div>
+    <div class="bet-bar" style="grid-template-columns:1fr">
+      <div class="bet-group" style="display:flex;flex-direction:row;gap:8px;align-items:center">
+        <button class="btn btn-violet" id="landingStart" style="flex:1;height:46px;font-weight:950;font-size:15px;letter-spacing:.5px">🚀 СТАРТ</button>
+        <button class="btn btn-red hide" id="landingAbort" style="height:46px;padding:0 20px;font-weight:950">✕ Аборт</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIC BO -->
+  <div class="game-area" id="gameSicbo">
+    <button class="btn btn-ghost back" data-back="lobby">← Назад</button>
+    <div class="sicbo-dice">
+      <div class="sicbo-die" id="sicbo0">⚀</div>
+      <div class="sicbo-die" id="sicbo1">⚁</div>
+      <div class="sicbo-die" id="sicbo2">⚂</div>
+    </div>
+    <div class="sicbo-picks">
+      <button class="sicbo-pick" data-choice="big">📈 Большой (11-17) x1</button>
+      <button class="sicbo-pick" data-choice="small">📉 Малый (4-10) x1</button>
+      <button class="sicbo-pick" data-choice="double">🔄 Дубль x4</button>
+      <button class="sicbo-pick" data-choice="triple_any">🎯 Любой трипс x30</button>
+      <button class="sicbo-pick" data-choice="sum_4">4️⃣ Сумма 4 x60</button>
+      <button class="sicbo-pick" data-choice="sum_17">7️⃣ Сумма 17 x60</button>
+      <button class="sicbo-pick" data-choice="sum_10_11">🔟 Сумма 10/11 x6</button>
+    </div>
+    <div class="game-result" id="sicboResult">Сделай ставку</div>
   </div>
 
   <!-- TOP UP MODAL -->
   <div class="modal" id="modalTopup">
     <div class="modal-card">
       <div class="modal-head"><h2>💰 Пополнение</h2><button class="modal-close" id="modalTopupClose">×</button></div>
-      <div class="modal-warn">Демо-режим: монеты начисляются бесплатно. Реальные платежи не принимаются.</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px">
-        <button class="btn btn-ghost chip-amount" data-amount="500">+500</button>
-        <button class="btn btn-ghost chip-amount" data-amount="1000">+1 000</button>
-        <button class="btn btn-ghost chip-amount" data-amount="5000">+5 000</button>
-        <button class="btn btn-ghost chip-amount" data-amount="10000">+10K</button>
-        <button class="btn btn-ghost chip-amount" data-amount="50000">+50K</button>
-        <button class="btn btn-ghost chip-amount" data-amount="100000">+100K</button>
+      <div class="modal-warn">🎯 Демо-режим: монеты начисляются бесплатно. Реальные платежи не принимаются.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+        <button class="btn btn-ghost chip-amount" data-amount="500" style="font-weight:900">+500</button>
+        <button class="btn btn-ghost chip-amount" data-amount="1000" style="font-weight:900">+1K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="5000" style="font-weight:900">+5K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="10000" style="font-weight:900">+10K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="50000" style="font-weight:900">+50K</button>
+        <button class="btn btn-ghost chip-amount" data-amount="100000" style="font-weight:900">+100K</button>
       </div>
-      <button class="btn btn-primary" id="topupSubmit">Пополнить</button>
+      <button class="btn btn-primary" id="topupSubmit" style="height:44px;font-size:15px;letter-spacing:.5px;font-weight:950">Пополнить</button>
     </div>
   </div>
 
@@ -361,19 +762,22 @@ button,input{font:inherit}button{border:0;cursor:pointer;color:inherit}
       <div class="modal-head"><h2>👤 Профиль</h2><button class="modal-close" id="modalProfileClose">×</button></div>
       <div id="profileContent"></div>
       <div class="modal-warn">Проверяемый seed используется в рулетке, кубике, монете, Mines и слотах. Активный server seed не раскрывается до его смены.</div>
-      <button class="btn btn-ghost" id="seedRotate">🔄 Сменить сид</button>
-      <button class="btn btn-ghost" id="seedShow">🔍 Предыдущий сид</button>
-      <div id="seedDisplay" class="hide" style="font-size:11px;color:var(--muted);word-break:break-all;background:rgba(0,0,0,.3);padding:8px;border-radius:8px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <button class="btn btn-violet" id="seedRotate" style="height:40px">🔄 Сменить сид</button>
+        <button class="btn btn-ghost" id="seedShow" style="height:40px">🔍 Показать</button>
+      </div>
+      <div id="seedDisplay" class="hide" style="font-size:11px;color:var(--text2);word-break:break-all;background:rgba(0,0,0,.35);padding:10px;border-radius:var(--radius-sm);border:1px solid var(--line);line-height:1.6"></div>
     </div>
   </div>
 
   <!-- GUEST LOGIN -->
   <div class="modal on" id="modalAuth">
-    <div class="modal-card">
-      <div class="modal-head"><h2>🎰 Casino</h2></div>
-      <p style="color:var(--muted);font-size:14px;line-height:1.4">Добро пожаловать! Войди чтобы играть на демо-монеты.</p>
-      <button class="btn btn-violet" id="guestLogin">🎮 Играть как гость</button>
-      <p style="font-size:11px;color:var(--muted);text-align:center">Демо-режим. Реальные деньги не используются.</p>
+    <div class="modal-card" style="text-align:center;gap:16px">
+      <div style="font-size:48px;margin-top:4px">♦</div>
+      <div class="modal-head" style="justify-content:center"><h2 style="font-size:22px;background:linear-gradient(135deg,var(--violet),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">CASINO</h2></div>
+      <p style="color:var(--text2);font-size:14px;line-height:1.5">Добро пожаловать! Войди, чтобы играть на демо-монеты.</p>
+      <button class="btn btn-violet" id="guestLogin" style="height:48px;font-size:16px">🎮 Играть как гость</button>
+      <p style="font-size:10px;color:var(--muted)">Демо-режим. Реальные деньги не используются.</p>
     </div>
   </div>
 
@@ -602,7 +1006,7 @@ function connectWS(){
           crashState='crash';
           const ov=$('crashOverlay');ov.classList.remove('hide');ov.className='crash-overlay';
           const bx=$('crashBox');bx.className='crash-box lose';
-          bx.innerHTML=`<span>Улетел на</span><b>${msg.crash_at.toFixed(2)}x</b>`;
+          bx.innerHTML=`<span>💥 Самолёт улетел на</span><b>${msg.crash_at.toFixed(2)}x</b>`;
           crashHistoryStore=msg.history||crashHistoryStore;
           renderCrashHistory();
           if(stakeLocked&&!cashoutDone&&!settled){
@@ -618,7 +1022,7 @@ function connectWS(){
           if(msg.balance!==undefined){balance=msg.balance;$('balance').textContent=money(balance)}
           break;
         case 'crash_cashed':
-          cashoutDone=true;updateCrashBtn();toast('Вывод: x'+msg.multiplier.toFixed(2));
+          cashoutDone=true;updateCrashBtn();toast('✅ Вывод: x'+msg.multiplier.toFixed(2));
           if(msg.balance!==undefined){balance=msg.balance;$('balance').textContent=money(balance)}
           break;
         case 'error':
@@ -641,10 +1045,10 @@ function renderCrashBets(){
 function updateCrashBtn(){
   const btn=$('crashBetBtn');
   if(crashState==='wait'){
-    btn.textContent=stakeLocked?'✅ СТАВКА ПРИНЯТА':'🚀 СТАВКА';
+    btn.textContent=stakeLocked?'✅ СТАВКА ПРИНЯТА':'🚀 СДЕЛАТЬ СТАВКУ';
     btn.className='bet-action '+(stakeLocked?'btn-ghost off':'btn-violet');
   }else if(crashState==='fly'&&stakeLocked&&!cashoutDone){
-    btn.textContent='💰 ВЫВЕСТИ '+money(Math.floor(stakeLocked*crashMult));
+    btn.textContent='💰 ЗАБРАТЬ '+money(Math.floor(stakeLocked*crashMult));
     btn.className='bet-action btn-red';
   }else{
     btn.textContent='⏳ СТАВКИ ЗАКРЫТЫ';
@@ -700,11 +1104,19 @@ async function quickPlay(game,choice){
     }
     if(game==='dice'){
       const faces=['🎲','⚀','⚁','⚂','⚃','⚄','⚅'];
-      $('diceDisplay').textContent=faces[Number(r.outcome)]||'🎲';
+      const el=$('diceDisplay');
+      el.style.transform='rotate(20deg) scale(.9)';
+      setTimeout(()=>{el.textContent=faces[Number(r.outcome)]||'🎲';el.style.transform='rotate(0) scale(1)'},120);
       $('diceResult').textContent=txt;
     }
     if(game==='coin'){
-      $('coinDisplay').textContent=r.outcome==='орел'?'👑':'🪙';
+      const el=$('coinDisplay');
+      el.style.transform='rotateY(180deg)';
+      setTimeout(()=>{
+        el.textContent=r.outcome==='орел'?'👑':'🪙';
+        el.style.transform='rotateY(0deg)';
+        el.style.transition='transform .3s cubic-bezier(.34,1.56,.64,1)';
+      },100);
       $('coinResult').textContent=`${r.outcome}. ${txt}`;
     }
     toast(txt);
@@ -752,25 +1164,31 @@ async function minesReveal(idx){
     const cell=document.querySelector(`.mcell[data-idx="${idx}"]`);
     if(r.status==='safe'){
       cell.className='mcell safe revealed';
+      cell.style.transform='scale(1.2)';
+      setTimeout(()=>cell.style.transform='',200);
       cell.textContent='💎';
       $('minesResult').textContent=`💰 ${money(r.current_payout)}`;
     }else if(r.status==='boom'){
       cell.className='mcell mine revealed';
+      cell.style.transform='scale(1.25)';
       minesGame.active=false;
       $('minesCashout').classList.add('hide');
       $('minesResult').textContent='💥 Мина! Игра окончена';
-      toast('Мина! Проигрыш');
-      // reveal all mines
-      if(r.mines_positions){
-        r.mines_positions.forEach(p=>{
-          const mc=document.querySelector(`.mcell[data-idx="${p}"]`);
-          if(mc&&!mc.classList.contains('revealed')){mc.className='mcell mine revealed';mc.textContent=''}
-        })
-      }
+      toast('💥 Мина! Проигрыш');
+      setTimeout(()=>{document.querySelectorAll('.mcell.mine').forEach(c=>c.style.transform='')},400);
+      revealAllMines(r.mines_positions);
       updateUI(data);
     }
   }catch(e){toast(e.message)}
 }
+function revealAllMines(positions){
+  if(!positions)return;
+  positions.forEach(p=>{
+    const mc=document.querySelector(`.mcell[data-idx="${p}"]`);
+    if(mc&&!mc.classList.contains('revealed')){mc.className='mcell mine revealed';mc.textContent=''}
+  })
+}
+$('minesStart').onclick=async()=>{
 
 $('minesCashout').onclick=async()=>{
   try{
@@ -788,11 +1206,11 @@ const SLOT_SYMBOLS=['🍒','🍋','🍊','🍇','💎','⭐','🔔','7️⃣'];
 $('slotsSpin').onclick=async()=>{
   const s=stakeVal();
   if(s>balance)return toast('Недостаточно средств');
-  // animate
+  // animate cascade
   for(let i=0;i<5;i++){
     const reel=$(('sl'+i));
     reel.classList.add('spin');
-    setTimeout(()=>reel.classList.remove('spin'),300);
+    setTimeout(()=>reel.classList.remove('spin'),200+i*60);
   }
   try{
     const data=await api('/api/game/slots/play',{stake:s,choice:''});
@@ -848,16 +1266,18 @@ function renderBJ(r){
   if(r.dealer_value!==undefined)$('bjDealerVal').textContent='Сумма: '+r.dealer_value;
 
   if(r.status==='playing'){
+    const canDouble=r.player_hand && r.player_hand.split(' ').length===2;
     $('bjActions').innerHTML=
-      `<button class="btn btn-violet" onclick="bjAction('hit')">➕ Ещё</button>`+
-      `<button class="btn btn-red" onclick="bjAction('stand')">✋ Хватит</button>`;
+      `<button class="btn btn-violet" onclick="bjAction('hit')" style="height:40px">➕ Ещё</button>`+
+      (canDouble?`<button class="btn" onclick="bjAction('double')" style="background:linear-gradient(135deg,var(--gold),#d4a814);color:#03180d;height:40px;border-radius:var(--radius);padding:0 14px;font-weight:950;font-size:13px">✖2 Удвоить</button>`:'')+
+      `<button class="btn btn-red" onclick="bjAction('stand')" style="height:40px">✋ Хватит</button>`;
   }else{
     onBJEnd(r);
   }
 }
 
 function onBJEnd(r){
-  $('bjActions').innerHTML=`<button class="btn btn-violet" id="bjStart">▶ Начать заново</button>`;
+  $('bjActions').innerHTML=`<button class="btn btn-violet" id="bjStart" style="height:40px;padding:0 24px">▶ Начать заново</button>`;
   $('bjStart').onclick=async()=>{
     const s=stakeVal();
     if(s>balance)return toast('Недостаточно средств');
@@ -868,6 +1288,170 @@ function onBJEnd(r){
   };
   if(r.text)$('bjResult').textContent=r.text;
 }
+
+// --- LANDING GAME ---
+const lCanvas=$('landingCanvas'), lCtx=lCanvas.getContext('2d'), lField=$('landingField');
+let lW=0,lH=0;
+let lPlane={x:0,y:0,vy:0,speed:0,angle:0,alt:0,thrust:0};
+let lCarrier={x:0,y:0};
+let lState='idle';
+let lScore=0,lRAF=null,landingQuality=0;
+const GRAVITY=0.15,LIFT=0.12,THRUST_POWER=0.3,DRAG=0.98;
+
+function resizeLanding(){
+  lW=lField.clientWidth; lH=lField.clientHeight;
+  lCanvas.width=lW*2; lCanvas.height=lH*2;
+  lCanvas.style.width=lW+'px'; lCanvas.style.height=lH+'px';
+  lCtx.setTransform(2,0,0,2,0,0);
+  resetLanding();
+}
+function resetLanding(){
+  lPlane={x:60,y:60,vy:0,speed:3,angle:0,alt:lH-120,thrust:0};
+  lCarrier={x:0,y:lH-50,speed:1.2};
+  lState='idle';
+}
+function drawLanding(){
+  lCtx.clearRect(0,0,lW,lH);
+  let g=lCtx.createLinearGradient(0,0,0,lH);
+  g.addColorStop(0,'#1a3a5c');g.addColorStop(.5,'#0e2a4a');g.addColorStop(1,'#1a5276');
+  lCtx.fillStyle=g;lCtx.fillRect(0,0,lW,lH);
+  lCtx.fillStyle='rgba(255,255,255,.08)';
+  for(let i=0;i<4;i++){lCtx.beginPath();let cx=(Date.now()*0.01+i*120)%(lW+200)-100;lCtx.ellipse(cx,30+i*35,80,20,0,0,Math.PI*2);lCtx.fill()}
+  lCtx.fillStyle='#0d3d5c';lCtx.fillRect(0,lH-60,lW,60);
+  lCtx.strokeStyle='rgba(255,255,255,.12)';lCtx.lineWidth=1.5;
+  for(let i=0;i<5;i++){lCtx.beginPath();let ox=(Date.now()*0.02+i*50)%(lW+100)-50;lCtx.moveTo(ox,lH-50+i*8);lCtx.quadraticCurveTo(ox+20,lH-55+i*8,ox+40,lH-50+i*8);lCtx.stroke()}
+  lCarrier.x=(lCarrier.x+lCarrier.speed)%(lW+200)-100;
+  let cy=lCarrier.y;
+  lCtx.fillStyle='#4a5568';lCtx.fillRect(lCarrier.x,cy,160,18);
+  lCtx.fillStyle='#718096';lCtx.fillRect(lCarrier.x+10,cy-8,30,8);
+  lCtx.fillStyle='#e2e8f0';lCtx.fillRect(lCarrier.x+5,cy-2,150,4);
+  lCtx.fillStyle='#f56565';lCtx.beginPath();lCtx.arc(lCarrier.x+155,cy+4,4,0,Math.PI*2);lCtx.fill();
+  lCtx.font='6px monospace';lCtx.fillStyle='#a0aec0';
+  for(let i=0;i<8;i++)lCtx.fillText('|',lCarrier.x+10+i*18,cy-4);
+  let px=lPlane.x,py=lPlane.y;
+  lCtx.save();lCtx.translate(px,py);lCtx.rotate(lPlane.angle*Math.PI/180);
+  lCtx.fillStyle='#e2e8f0';lCtx.beginPath();lCtx.ellipse(0,0,22,6,0,0,Math.PI*2);lCtx.fill();
+  lCtx.fillStyle='#cbd5e0';lCtx.beginPath();lCtx.ellipse(-10,0,14,5,0,0,Math.PI*2);lCtx.fill();
+  lCtx.fillStyle='#63b3ed';lCtx.beginPath();lCtx.ellipse(8,-2,6,4,0,0,Math.PI*2);lCtx.fill();
+  lCtx.fillStyle='#a0aec0';lCtx.fillRect(-4,-10,12,4);lCtx.fillRect(-4,6,12,4);
+  lCtx.fillStyle='#718096';lCtx.beginPath();lCtx.moveTo(-20,-3);lCtx.lineTo(-26,-12);lCtx.lineTo(-18,-3);lCtx.fill();
+  lCtx.beginPath();lCtx.moveTo(-20,3);lCtx.lineTo(-26,12);lCtx.lineTo(-18,3);lCtx.fill();
+  if(lPlane.thrust>0.1){lCtx.fillStyle='#ed8936';lCtx.beginPath();lCtx.moveTo(-24,0);lCtx.lineTo(-30-lPlane.thrust*10,-4);lCtx.lineTo(-30-lPlane.thrust*10,4);lCtx.fill();lCtx.fillStyle='#f6e05e';lCtx.beginPath();lCtx.moveTo(-24,0);lCtx.lineTo(-26-lPlane.thrust*8,-2);lCtx.lineTo(-26-lPlane.thrust*8,2);lCtx.fill()}
+  lCtx.restore();
+  $('landAlt').textContent=Math.round(lH-py-60);
+  $('landAngle').textContent=Math.round(lPlane.angle);
+  $('landSpeed').textContent=Math.round(lPlane.speed*60);
+}
+function updateLanding(){
+  if(lState!=='flying')return;
+  lPlane.vy+=GRAVITY;
+  lPlane.vy-=LIFT*lPlane.speed*0.5;
+  lPlane.vy-=lPlane.thrust*THRUST_POWER*0.3;
+  lPlane.x+=lPlane.speed;
+  lPlane.y+=lPlane.vy;
+  let targetAngle=-lPlane.vy*2-lPlane.thrust*8;
+  lPlane.angle+=(targetAngle-lPlane.angle)*0.1;
+  lPlane.speed=Math.max(1,Math.min(8,lPlane.speed*DRAG+lPlane.thrust*0.1));
+  if(lPlane.y>lH-80){
+    let carrierDist=lPlane.x-lCarrier.x;
+    if(carrierDist>5&&carrierDist<155&&lPlane.vy<4&&lPlane.vy>-3&&Math.abs(lPlane.angle)<25&&lPlane.speed<6){
+      lState='landed';lScore++;
+      let angleScore=1-Math.abs(lPlane.angle)/25;
+      let speedScore=1-Math.abs(lPlane.speed-3)/3;
+      let descentScore=1-Math.min(Math.abs(lPlane.vy),3)/3;
+      landingQuality=(angleScore*0.4+speedScore*0.3+descentScore*0.3);
+      const pct=Math.round(landingQuality*100);
+      const grade=pct>=90?'🛩️ ИДЕАЛЬНО':pct>=70?'✅ ОТЛИЧНО':pct>=50?'👍 НОРМАЛЬНО':'😬 ТЯЖЕЛО';
+      $('landingBox').innerHTML=`<span>${grade}</span><b>${pct}%</b><small style="display:block;color:var(--muted);font-size:12px;margin-top:4px">Качество посадки</small>`;
+      $('landingBox').className='landing-box';
+      $('landingOverlay').classList.remove('hide');
+      $('landingAbort').classList.add('hide');
+      doLandingSettle();
+    }else if(lPlane.vy>3){
+      lState='crashed';landingQuality=0.05;
+      $('landingBox').innerHTML='<span>💥 КРУШЕНИЕ</span><b>Слишком жёсткая посадка</b><small style="display:block;color:var(--red);font-size:12px;margin-top:4px">Сбавь скорость перед палубой</small>';
+      $('landingBox').className='landing-box lose';
+      $('landingOverlay').classList.remove('hide');
+      $('landingAbort').classList.add('hide');
+      doLandingSettle();
+    }
+  }
+  if(lPlane.x>lW+50||lPlane.y<-100){
+    lState='crashed';landingQuality=0;
+    $('landingBox').innerHTML='<span>💥 ПРОПАЛ</span><b>Самолёт улетел</b><small style="display:block;color:var(--muted);font-size:12px;margin-top:4px">Слишком далеко от палубы</small>';
+    $('landingBox').className='landing-box lose';
+    $('landingOverlay').classList.remove('hide');
+    $('landingAbort').classList.add('hide');
+    doLandingSettle();
+  }
+}
+function loopLanding(){updateLanding();drawLanding();lRAF=requestAnimationFrame(loopLanding)}
+async function doLandingSettle(){
+  try{
+    const data=await api('/api/game/landing/play',{stake:0,choice:String(landingQuality)});
+    if(data.result.win){
+      $('landScore').textContent=lScore;
+      toast('🎉 '+data.result.text);
+    }else{
+      toast('💥 '+data.result.text);
+    }
+    updateUI(data);
+  }catch(e){}
+}
+$('landingCanvas').onmousedown=$('landingCanvas').ontouchstart=e=>{
+  e.preventDefault();
+  if(lState==='flying')lPlane.thrust=Math.min(1,lPlane.thrust+0.3);
+  if(lState==='idle'){lState='flying';$('landingOverlay').classList.add('hide');$('landingAbort').classList.remove('hide')}
+};
+$('landingCanvas').onmouseup=$('landingCanvas').ontouchend=e=>{e.preventDefault();lPlane.thrust=0};
+$('landingCanvas').onmouseleave=()=>lPlane.thrust=0;
+$('landingStart').onclick=async()=>{
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  try{
+    const data=await api('/api/game/landing/play',{stake:s,choice:'0'});
+    updateUI(data);
+    lScore=0;resetLanding();
+    $('landingOverlay').classList.remove('hide');
+    $('landingBox').innerHTML='<span>🏁 Приготовься</span><b>Нажми на экран чтобы взлететь<br>и посади самолёт на палубу 🛩️</b>';
+    $('landingBox').className='landing-box';
+    toast('Ставка принята! Жми на экран');
+  }catch(e){toast(e.message)}
+};
+$('landingAbort').onclick=()=>{
+  if(lState==='flying'){
+    lState='crashed';landingQuality=0;
+    $('landingBox').innerHTML='<span>❌ Аборт</span><b>Миссия прервана</b>';
+    $('landingBox').className='landing-box lose';
+    $('landingOverlay').classList.remove('hide');
+    $('landingAbort').classList.add('hide');
+    doLandingSettle();
+  }
+};
+resizeLanding();addEventListener('resize',resizeLanding);loopLanding();
+
+// --- SIC BO ---
+async function sicboPlay(choice){
+  const s=stakeVal();
+  if(s>balance)return toast('Недостаточно средств');
+  try{
+    const data=await api('/api/game/sicbo/play',{stake:s,choice});
+    updateUI(data);
+    const r=data.result;
+    const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+    r.dices.forEach((d,i)=>{
+      const el=$(('sicbo'+i));
+      el.classList.add('roll');
+      setTimeout(()=>{
+        el.textContent=faces[d-1];
+        setTimeout(()=>el.classList.remove('roll'),300);
+      },150);
+    });
+    $('sicboResult').textContent='🎲 '+r.dices.join(' ')+' = '+r.total+' — '+(r.win?'🎉 Выигрыш x'+r.multiplier:'😞 Проигрыш');
+    toast(r.win?'Выигрыш x'+r.multiplier:'Проигрыш');
+  }catch(e){toast(e.message)}
+}
+document.querySelectorAll('#gameSicbo .sicbo-pick').forEach(b=>b.onclick=()=>sicboPlay(b.dataset.choice));
 
 // --- INIT ---
 renderCrashHistory();

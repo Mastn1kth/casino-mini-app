@@ -1,8 +1,7 @@
 __pycache__/
-*.py[cod]
-.env
-.venv/
-venv/
+*.pyc
+*.db
 data/
-.pytest_cache/
+.env
+static/
 .playwright-mcp/

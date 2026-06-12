@@ -1,0 +1,14 @@
+version: "3.9"
+services:
+  casino:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      CASINO_DB_PATH: /data/casino.db
+      CASINO_JWT_SECRET: change-me-in-production
+      CASINO_DEMO_MODE: "true"
+    volumes:
+      - casino_data:/data
+volumes:
+  casino_data:

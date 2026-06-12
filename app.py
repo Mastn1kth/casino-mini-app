@@ -31,8 +31,8 @@ from database import (
     get_last_revealed_seed,
     rotate_seed,
     increment_nonce,
-    debit_balance,
-    credit_balance,
+    debit_balance as db_debit,
+    credit_balance as db_credit,
     get_all_history,
 )
 from games import all_games
@@ -123,7 +123,7 @@ def _get_or_create_user(user_id: str) -> dict:
 
 
 def _reserve_stake(user_id: str, stake: int) -> int:
-    balance = debit_balance(user_id, stake)
+    balance = db_debit(user_id, stake)
     if balance is None:
         raise HTTPException(status_code=400, detail="Недостаточно средств")
     return balance
@@ -270,7 +270,7 @@ def play_game(game: str, request: Request, data: GameRequest):
 
     _reserve_stake(uid, stake)
     if result["payout"]:
-        credit_balance(uid, result["payout"])
+        db_credit(uid, result["payout"])
     delta = result["payout"] - stake
     add_event(uid, "game", result["text"], delta, game, str(seed["nonce"]) if seed else None)
     increment_nonce(uid)
@@ -300,7 +300,7 @@ def mines_start(request: Request, data: MinesStartRequest):
     _reserve_stake(uid, stake)
     session = game.start(uid, stake, mines, seed_data)
     if "error" in session:
-        credit_balance(uid, stake)
+        db_credit(uid, stake)
         raise HTTPException(status_code=400, detail=session["error"])
 
     add_event(uid, "game", f"Mines: начата игра на {stake}", -stake, "mines", str(seed["nonce"]))
@@ -332,7 +332,7 @@ def mines_cashout(request: Request):
     if not cashout:
         raise HTTPException(status_code=400, detail="No active mines game")
 
-    credit_balance(uid, cashout["payout"])
+    db_credit(uid, cashout["payout"])
     add_event(uid, "game", f"Mines: вывод {cashout['payout']}", cashout["payout"], "mines")
     return {"cashout": cashout, "balance": get_user(uid)["balance"]}
 
@@ -347,12 +347,11 @@ def bj_start(request: Request, data: BlackjackStartRequest):
     _reserve_stake(uid, stake)
     result = game.start(uid, stake)
     if "error" in result:
-        credit_balance(uid, stake)
-        raise HTTPException(status_code=400, detail=result["error"])
+        db_credit(uid, stake)
+
     if result["status"] in ("win", "lose", "push"):
         delta = result["payout"] - stake
-        if result["payout"]:
-            credit_balance(uid, result["payout"])
+        db_credit(uid, result["payout"])
         add_event(uid, "game", result["text"], delta, "blackjack")
         return {"result": result, "delta": delta, "balance": get_user(uid)["balance"]}
 
@@ -371,11 +370,32 @@ def bj_hit(request: Request):
     if result["status"] in ("win", "lose", "push"):
         delta = result["profit"]
         if result["payout"]:
-            credit_balance(uid, result["payout"])
+            db_credit(uid, result["payout"])
         add_event(uid, "game", result["text"], delta, "blackjack")
         return {"result": result, "delta": delta, "balance": get_user(uid)["balance"]}
 
     return {"result": result}
+
+
+@app.post("/api/game/blackjack/double")
+def bj_double(request: Request):
+    uid = _auth(request)
+    game = all_games.get("blackjack")
+    result = game.double(uid)
+
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+
+    user = get_user(uid)
+    extra_stake = result.get("extra_stake", 0)
+    if user["balance"] < extra_stake:
+        raise HTTPException(status_code=400, detail="Недостаточно средств для удвоения")
+    db_debit(uid, extra_stake)
+    payout = result.get("payout", 0)
+    db_credit(uid, payout)
+    delta = payout - extra_stake
+    add_event(uid, "game", result["text"], delta, "blackjack")
+    return {"result": result, "delta": delta, "balance": get_user(uid)["balance"]}
 
 
 @app.post("/api/game/blackjack/stand")
@@ -389,7 +409,7 @@ def bj_stand(request: Request):
 
     delta = result["profit"]
     if result["payout"]:
-        credit_balance(uid, result["payout"])
+        db_credit(uid, result["payout"])
     add_event(uid, "game", result["text"], delta, "blackjack")
     return {"result": result, "delta": delta, "balance": get_user(uid)["balance"]}
 
@@ -407,7 +427,7 @@ def api_deposit(request: Request, data: DepositRequest):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    new_balance = credit_balance(uid, amount)
+    new_balance = db_credit(uid, amount)
     add_event(uid, "deposit", f"Демо-пополнение +{amount}", amount, "wallet")
     return {
         "balance": new_balance,
@@ -443,7 +463,7 @@ async def crash_broadcast(data: dict):
         for uid, result in results.items():
             if result["result"] == "cashout":
                 if result.get("needs_payment"):
-                    credit_balance(uid, result["payout"])
+                    db_credit(uid, result["payout"])
                     player = crash_game.players.get(uid)
                     if player:
                         player["paid"] = True
@@ -525,7 +545,7 @@ async def websocket_endpoint(ws: WebSocket):
                     await ws.send_text(json.dumps({"type": "error", "message": "Недостаточно средств"}))
                     continue
                 if not crash_game.place_bet(uid, stake, float(auto) if auto is not None else None):
-                    credit_balance(uid, stake)
+                    db_credit(uid, stake)
                     await ws.send_text(json.dumps({"type": "error", "message": "Ставки закрыты"}))
                     continue
                 await ws.send_text(json.dumps({
@@ -542,7 +562,7 @@ async def websocket_endpoint(ws: WebSocket):
                     continue
                 cashout = crash_game.cash_out(uid)
                 if cashout:
-                    new_balance = credit_balance(uid, cashout["payout"])
+                    new_balance = db_credit(uid, cashout["payout"])
                     add_event(
                         uid,
                         "game",
@@ -576,6 +596,8 @@ def games_list():
             {"id": "mines", "name": "Майнс", "icon": "💣", "color": "#31e981"},
             {"id": "slots", "name": "Слоты", "icon": "🎰", "color": "#ff9c3d"},
             {"id": "blackjack", "name": "Блэкджек", "icon": "🃏", "color": "#ff4f6d"},
+            {"id": "landing", "name": "Посадка", "icon": "🛩️", "color": "#54e1ff"},
+            {"id": "sicbo", "name": "Кости (Sic Bo)", "icon": "🎲", "color": "#ffd15c"},
         ]
     }
 

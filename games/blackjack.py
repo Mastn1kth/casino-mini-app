@@ -83,6 +83,41 @@ class BlackjackGame:
             "player_value": pv,
         }
 
+    def double(self, user_id: str) -> dict:
+        session = self._sessions.get(user_id)
+        if not session or session["game_over"]:
+            return {"error": "Игра не активна"}
+        if len(session["player"]) != 2:
+            return {"error": "Удвоение только на первых двух картах"}
+
+        orig = session["stake"]
+        session["stake"] *= 2
+        card = session["deck"].pop()
+        session["player"].append(card)
+        pv, _ = self._hand_value(session["player"])
+
+        if pv > 21:
+            r = self._end(user_id, "lose", f"Перебор! {self._display_hand(session['player'])} = {pv}", 0)
+            r["extra_stake"] = orig
+            return r
+
+        dv, _ = self._hand_value(session["dealer"])
+        while dv < 17:
+            card = session["deck"].pop()
+            session["dealer"].append(card)
+            dv, _ = self._hand_value(session["dealer"])
+
+        if dv > 21:
+            r = self._end(user_id, "win", f"Дилер перебрал! Выигрыш x{2}", 2)
+        elif pv > dv:
+            r = self._end(user_id, "win", f"{pv} vs {dv}. Выигрыш x{2}", 2)
+        elif pv == dv:
+            r = self._end(user_id, "push", f"{pv} vs {dv}. Ничья", 1)
+        else:
+            r = self._end(user_id, "lose", f"{pv} vs {dv}. Проигрыш", 0)
+        r["extra_stake"] = orig
+        return r
+
     def stand(self, user_id: str) -> dict:
         session = self._sessions.get(user_id)
         if not session or session["game_over"]:
@@ -106,7 +141,7 @@ class BlackjackGame:
         else:
             return self._end(user_id, "lose", f"{pv} vs {dv}. Проигрыш", 0)
 
-    def _end(self, user_id: str, result: str, text: str, multiplier: float) -> dict:
+    def _end(self, user_id: str, result: str, text: str, multiplier: float, extra_stake: int = 0) -> dict:
         session = self._sessions.get(user_id)
         if session:
             session["game_over"] = True
